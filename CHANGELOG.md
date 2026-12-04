@@ -1,3 +1,6 @@
+## [1.5.0](https://github.com/rosado-io/streakr/compare/v1.4.1...v1.5.0) (2026-12-04)
+* feat(component): add day exploration and harden maintenance (#213) ([`3952387`](https://github.com/rosado-io/streakr/commit/395238790911ef7481d68978cfc6c31942770539)) by **Eduardo Rosado**
+
 ## [1.4.1](https://github.com/rosado-io/streakr/compare/v1.4.0...v1.4.1) (2026-08-18)
 * fix(ring): keep tracking the drag by angle outside the annulus (#195) ([`59523db`](https://github.com/rosado-io/streakr/commit/59523db66e2ac495fb60fcf01b14f842dee047b4)) by **Eduardo Rosado**
 
