@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStreakr as createComponent } from "../component/streakr";
-import { sourceIconHtml } from "../component/sources";
+import { sourceIconElement } from "../component/sources";
+import { antigravity as antigravityPreset, github as githubPreset } from "../presets";
 import type { StreakrDay, StreakrInstance, StreakrOptions, StreakrSource } from "../types";
 import streakrCss from "../component/streakr.css?raw";
 
@@ -499,10 +500,7 @@ describe("createStreakr", () => {
     it("gives built-in icons with internal defs unique ids across instances", () => {
       const secondTarget = document.createElement("div");
       document.body.appendChild(secondTarget);
-      const chipSources = [
-        { key: "github", name: "GitHub", color: "#39d353" },
-        { key: "antigravity", name: "Antigravity", color: "#3487ff" },
-      ];
+      const chipSources = [githubPreset, antigravityPreset];
       const chipDays = [
         { date: dateKey(new Date(2026, 0, 5)), count: 4, sources: { github: 2, antigravity: 2 } },
       ];
@@ -545,8 +543,8 @@ describe("createStreakr", () => {
       }
     });
 
-    it("returns no built-in icon html for unknown source keys", () => {
-      expect(sourceIconHtml({ key: "custom", name: "Custom", color: "#ffffff" })).toBeNull();
+    it("returns no icon element when icon is omitted", () => {
+      expect(sourceIconElement({ key: "custom", name: "Custom", color: "#ffffff" })).toBeNull();
     });
   });
 
