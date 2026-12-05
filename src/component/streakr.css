@@ -559,22 +559,14 @@
   position: absolute;
   z-index: -1;
   pointer-events: none;
-  right: 8px;
-  bottom: 8px;
-  width: 38px;
-  height: 38px;
+  top: -4px;
+  right: -4px;
+  width: 56px;
+  height: 56px;
   opacity: 0.28;
-  background: radial-gradient(circle, var(--sk-stat-accent) 1.2px, transparent 1.5px) 0 0 / 9px 9px;
-}
-.sk-stat:nth-child(even)::after {
-  width: 23px;
-  height: 23px;
-  right: 16px;
-  bottom: 16px;
-  border: 1px solid var(--sk-stat-accent);
-  border-radius: 5px;
-  background: none;
-  transform: rotate(-12deg);
+  background: radial-gradient(circle, var(--sk-stat-accent) 1.2px, transparent 1.5px) 0 0 / 8px 8px;
+  -webkit-mask-image: radial-gradient(circle at 100% 0%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(circle at 100% 0%, #000 0%, transparent 72%);
 }
 .sk-stat:hover {
   background: color-mix(in oklab, var(--sk-stat-accent) 12%, var(--sk-surface-1));

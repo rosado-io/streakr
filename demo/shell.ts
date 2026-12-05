@@ -553,12 +553,12 @@ export function shellHtml(): string {
           <span>streakr</span>
         </div>
         <div class="lv2-footer-links">
-          <a href="${REPO_URL}#readme">Docs</a>
-          <a href="${REPO_URL}/tree/main/docs/recipes">Recipes</a>
-          <a href="${REPO_URL}">GitHub</a>
-          <a href="${NPM_URL}">npm</a>
-          <a href="${REPO_URL}/blob/main/CHANGELOG.md">Changelog</a>
-          <a href="${REPO_URL}/blob/main/LICENSE">MIT</a>
+          <a href="${REPO_URL}#readme" target="_blank" rel="noreferrer">Docs</a>
+          <a href="${REPO_URL}/tree/main/docs/recipes" target="_blank" rel="noreferrer">Recipes</a>
+          <a href="${REPO_URL}" target="_blank" rel="noreferrer">GitHub</a>
+          <a href="${NPM_URL}" target="_blank" rel="noreferrer">npm</a>
+          <a href="${REPO_URL}/blob/main/CHANGELOG.md" target="_blank" rel="noreferrer">Changelog</a>
+          <a href="${REPO_URL}/blob/main/LICENSE" target="_blank" rel="noreferrer">MIT</a>
         </div>
       </div>
       <div class="lv2-footer-bot">

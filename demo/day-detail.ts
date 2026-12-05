@@ -48,7 +48,7 @@ export function renderDayDetail(day: StreakrDay | null, sources: readonly Streak
       row.append(name, value);
       list.append(row);
     });
-    content.append(list);
+    if (list.childElementCount > 0) content.append(list);
     if (day.count === 0) {
       const empty = document.createElement("p");
       empty.className = "lv2-detail-hint";
