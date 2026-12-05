@@ -1,3 +1,6 @@
+## [1.5.1](https://github.com/rosado-io/streakr/compare/v1.5.0...v1.5.1) (2026-12-05)
+* fix(component): refine stat card dot accents and polish demo layout ([`64a6265`](https://github.com/rosado-io/streakr/commit/64a62659176c6f0777db479673dd95e3e590f8c2)) by **Eduardo Rosado**
+
 ## [1.5.0](https://github.com/rosado-io/streakr/compare/v1.4.1...v1.5.0) (2026-12-04)
 * feat(component): add day exploration and harden maintenance (#213) ([`3952387`](https://github.com/rosado-io/streakr/commit/395238790911ef7481d68978cfc6c31942770539)) by **Eduardo Rosado**
 
