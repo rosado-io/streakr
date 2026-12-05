@@ -6,6 +6,7 @@ Keep activity records and fetching in your application. Streakr emits a
 ```html
 <div id="streakr"></div>
 <p id="detail" role="status" aria-live="polite">Select a day to explore.</p>
+<button id="clear-day" type="button" hidden>Clear</button>
 ```
 
 ```ts
@@ -14,11 +15,13 @@ import "@rosado-io/streakr/styles.css";
 
 const target = document.querySelector<HTMLElement>("#streakr")!;
 const detail = document.querySelector<HTMLElement>("#detail")!;
+const clearBtn = document.querySelector<HTMLButtonElement>("#clear-day")!;
 let pending: AbortController | undefined;
 
 function clearDetail() {
   pending?.abort();
   detail.textContent = "Select a day to explore.";
+  clearBtn.hidden = true;
 }
 
 async function showDay(day: StreakrDay) {
@@ -26,6 +29,7 @@ async function showDay(day: StreakrDay) {
   const request = new AbortController();
   pending = request;
   detail.textContent = `Loading activity for ${day.date}…`;
+  clearBtn.hidden = false;
   try {
     // Pass the selected source keys to an application-owned endpoint.
     const query = new URLSearchParams({ date: day.date });
@@ -49,6 +53,11 @@ const streakr = createStreakr({
   onDaySelect: (day) => { void showDay(day); },
   onYearChange: clearDetail,
   onSourceToggle: clearDetail,
+});
+
+clearBtn.addEventListener("click", () => {
+  streakr.clearSelection();
+  clearDetail();
 });
 
 // On teardown, abort outstanding requests before removing the component.

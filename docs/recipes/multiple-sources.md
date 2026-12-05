@@ -38,16 +38,18 @@ const days = mergeSources({
 });
 ```
 
-Declare matching visual sources:
+Declare matching visual sources (combining presets from `@rosado-io/streakr/presets` with custom sources):
 
 ```ts
+import { github, gitlab } from "@rosado-io/streakr/presets";
+
 createStreakr({
   target,
   years: [2026],
   days,
   sources: [
-    { key: "github", name: "GitHub", color: "#39d353" },
-    { key: "gitlab", name: "GitLab", color: "#fc6d26" },
+    github,
+    gitlab,
     { key: "local", name: "Local", color: "#4f8cff" },
   ],
 });
