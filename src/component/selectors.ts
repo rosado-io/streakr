@@ -22,6 +22,13 @@ export interface RenderFlags {
 export const isCurrentYear = (ctx: ComponentCtx): boolean =>
   ctx.state.year === ctx.cfg.today.getFullYear();
 
+const rollingDateRange = (today: Date, weekStart: 0 | 1): { start: Date; end: Date } => {
+  const end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const dow = (end.getDay() - weekStart + 7) % 7;
+  const start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - (52 * 7 + dow));
+  return { start, end };
+};
+
 const activeDayTotal = (ctx: ComponentCtx, day: RenderableDay): number =>
   day.sources == null
     ? day.total
@@ -31,7 +38,17 @@ const activeDayTotal = (ctx: ComponentCtx, day: RenderableDay): number =>
 
 const getCurrentDays = (ctx: ComponentCtx): RenderableDay[] => {
   const { cfg, state } = ctx;
-  if (cfg.status !== "ready" || state.year == null) return [];
+  if (cfg.status !== "ready") return [];
+  if (cfg.range === "rolling") {
+    const { start, end } = rollingDateRange(cfg.today, cfg.weekStart);
+    return cfg.days
+      .filter((day) => day.date >= start && day.date <= end)
+      .map((day) => ({
+        ...day,
+        total: activeDayTotal(ctx, day),
+      }));
+  }
+  if (state.year == null) return [];
   const currentYearDays = cfg.days
     .filter((day) => day.date.getFullYear() === state.year)
     .map((day) => ({
@@ -44,11 +61,19 @@ const getCurrentDays = (ctx: ComponentCtx): RenderableDay[] => {
 };
 
 const getHeatmapDays = (ctx: ComponentCtx, days: RenderableDay[]): RenderableDay[] => {
+  if (ctx.cfg.range === "rolling") {
+    const { start, end } = rollingDateRange(ctx.cfg.today, ctx.cfg.weekStart);
+    return padDaysToRange(days, start, end);
+  }
   if (ctx.state.year == null) return days;
   return padDaysToYear(days, ctx.state.year);
 };
 
 const getStatsDays = (ctx: ComponentCtx, days: RenderableDay[]): RenderableDay[] => {
+  if (ctx.cfg.range === "rolling") {
+    const { start, end } = rollingDateRange(ctx.cfg.today, ctx.cfg.weekStart);
+    return padDaysToRange(days, start, end);
+  }
   if (ctx.state.year == null) return days;
   if (isCurrentYear(ctx)) {
     const { start, end } = yearToDateRange(ctx.cfg.today);

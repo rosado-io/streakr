@@ -34,8 +34,7 @@ type V2Controls = {
 
 const OBSERVED_ATTRIBUTES = ["theme", "accent", "year", "range", "locale", "week-start"] as const;
 
-const asV2Controls = (instance: StreakrInstance | null): V2Controls | null =>
-  instance as V2Controls | null;
+const asV2Controls = (instance: StreakrInstance | null): V2Controls | null => instance;
 
 const parseYearAttr = (value: string | null): number | undefined => {
   if (value === null || value.trim() === "") return undefined;
