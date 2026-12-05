@@ -4,7 +4,6 @@ import "./fonts.css";
 import "./styles.css";
 import {
   createStreakr,
-  type StreakrDay,
   type StreakrInstance,
   type StreakrRange,
   type StreakrSource,
@@ -14,7 +13,6 @@ import {
   type StreakrWeekStart,
 } from "../src/index";
 import { AGENT_SOURCES, github, gitlab } from "../src/presets";
-import { renderDayDetail } from "./day-detail";
 import { StreakrSampleData } from "./sample-data";
 import {
   INSTALL_CMD,
@@ -50,6 +48,7 @@ interface DemoState {
   accent: string;
   showSources: boolean;
   showStats: boolean;
+  showDayDetail: boolean;
   showAgents: boolean;
   componentStatus: StreakrStatus;
   range: StreakrRange;
@@ -63,6 +62,7 @@ const state: DemoState = {
   accent: "#39d353",
   showSources: true,
   showStats: true,
+  showDayDetail: true,
   showAgents: true,
   componentStatus: "ready",
   range: "year",
@@ -70,8 +70,6 @@ const state: DemoState = {
   locale: "en-US",
   year: 2026,
 };
-
-let selectedDay: StreakrDay | null = null;
 
 function activeSources(): StreakrSource[] {
   return state.showAgents ? [...DEMO_SOURCES, ...AGENT_SOURCES] : DEMO_SOURCES;
@@ -101,19 +99,6 @@ function registerSlot(id: string): void {
 registerSlot("slot-desktop");
 registerSlot("slot-mobile");
 
-function clearDaySelection(): void {
-  selectedDay = null;
-  slots.forEach((slot) => {
-    slot.instance?.clearSelection();
-  });
-  renderDayDetail(null, activeSources(), { locale: state.locale, onClear: clearDaySelection });
-}
-
-function showDayDetail(day: StreakrDay | null): void {
-  selectedDay = day;
-  renderDayDetail(day, activeSources(), { locale: state.locale, onClear: clearDaySelection });
-}
-
 function mountAll(): void {
   slots.forEach((slot) => {
     slot.instance?.destroy();
@@ -125,6 +110,7 @@ function mountAll(): void {
       tintHeatmap: true,
       showSources: state.showSources,
       showStats: state.showStats,
+      showDayDetail: state.showDayDetail,
       status: state.componentStatus,
       range: state.range,
       weekStart: state.weekStart,
@@ -134,10 +120,7 @@ function mountAll(): void {
       year: state.year,
       today: StreakrSampleData.today,
       days: activeDays(),
-      onDaySelect: (day) => showDayDetail(day),
-      onSourceToggle: () => showDayDetail(null),
       onYearChange: (year) => {
-        showDayDetail(null);
         state.year = year;
         syncThemedContainers();
         renderLiveCode();
@@ -151,16 +134,6 @@ function mountAll(): void {
 }
 
 function updateAll(patch: StreakrUpdate): void {
-  if (
-    patch.days !== undefined ||
-    patch.sources !== undefined ||
-    patch.status !== undefined ||
-    patch.range !== undefined
-  ) {
-    showDayDetail(null);
-  } else if (patch.locale !== undefined) {
-    showDayDetail(selectedDay);
-  }
   if (slots.some((slot) => !slot.instance)) {
     mountAll();
     return;
@@ -332,6 +305,14 @@ function renderControls(): void {
     }),
   );
   options.appendChild(
+    switchRow("Day detail", state.showDayDetail, () => {
+      state.showDayDetail = !state.showDayDetail;
+      updateAll({ showDayDetail: state.showDayDetail });
+      renderControls();
+      renderLiveCode();
+    }),
+  );
+  options.appendChild(
     switchRow("AI agent sources", state.showAgents, () => {
       state.showAgents = !state.showAgents;
       updateAll({ sources: activeSources(), days: activeDays() });
@@ -440,6 +421,7 @@ function liveSource(): string {
     "  tintHeatmap: true,",
     `  showSources: ${String(state.showSources)},`,
     `  showStats: ${String(state.showStats)},`,
+    `  showDayDetail: ${String(state.showDayDetail)},`,
     `  range: '${state.range}',`,
     `  weekStart: ${String(state.weekStart)},`,
     `  locale: '${state.locale}',`,
@@ -532,7 +514,6 @@ function loadStars(): void {
 }
 
 mountAll();
-showDayDetail(null);
 renderControls();
 renderLiveCode();
 renderCodeTabs("install", INSTALL_SNIPPETS);

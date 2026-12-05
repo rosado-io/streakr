@@ -50,6 +50,7 @@ export interface ResolvedConfig {
   tintHeatmap: boolean;
   showSources: boolean;
   showStats: boolean;
+  showDayDetail: boolean;
   title: string | null;
   showBrand: boolean;
   showHeader: boolean;
@@ -113,6 +114,7 @@ export const resolveConfig = (options: StreakrOptions): ResolvedConfig => {
     tintHeatmap: validateBoolean(opts.tintHeatmap ?? true, "tintHeatmap"),
     showSources: validateBoolean(opts.showSources ?? true, "showSources"),
     showStats: validateBoolean(opts.showStats ?? true, "showStats"),
+    showDayDetail: validateBoolean(opts.showDayDetail ?? false, "showDayDetail"),
     title: validateTitle(opts.title === undefined ? "streakr" : opts.title),
     showBrand: validateBoolean(opts.showBrand ?? true, "showBrand"),
     showHeader: validateBoolean(opts.showHeader ?? true, "showHeader"),

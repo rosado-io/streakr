@@ -92,7 +92,25 @@ YEARS_LIST.forEach((y, i) => {
 });
 
 const TODAY = "2026-04-26";
-YEARS[2026] = (YEARS[2026] ?? []).filter((day) => day.date <= TODAY);
+// Showcase day so every provider appears in the day explorer and ring center.
+const TODAY_SHOWCASE: StreakrDay = {
+  date: TODAY,
+  count: 25,
+  sources: {
+    github: 7,
+    gitlab: 5,
+    claude: 4,
+    codex: 3,
+    opencode: 2,
+    copilot: 2,
+    kimi: 1,
+    antigravity: 1,
+  },
+};
+const days2026 = (YEARS[2026] ?? []).filter((day) => day.date <= TODAY);
+YEARS[2026] = days2026.some((day) => day.date === TODAY)
+  ? days2026.map((day) => (day.date === TODAY ? TODAY_SHOWCASE : day))
+  : [...days2026, TODAY_SHOWCASE];
 
 export const StreakrSampleData = {
   availableYears: YEARS_LIST,

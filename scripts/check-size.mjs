@@ -4,7 +4,7 @@
 import { statSync } from "node:fs";
 
 const BUDGETS = [
-  ["dist/streakr.js", 45 * 1024],
+  ["dist/streakr.js", 50 * 1024],
   ["dist/presets.js", 12 * 1024],
   ["dist/element.js", 6 * 1024],
   ["dist/streakr.css", 28 * 1024],

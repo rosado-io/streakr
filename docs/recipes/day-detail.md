@@ -1,7 +1,28 @@
 # Day detail panel
 
-Keep activity records and fetching in your application. Streakr emits a
-`StreakrDay` with the date and filtered totals; it does not fetch details.
+## Built-in day detail panel
+
+If you want a ready-to-use per-source breakdown inside the Streakr card (matching light and
+dark themes, locale formatting, source filtering, and `Clear` / `Escape` support), pass
+`showDayDetail: true`:
+
+```ts
+import { createStreakr } from "@rosado-io/streakr";
+import "@rosado-io/streakr/styles.css";
+
+createStreakr({
+  target: document.querySelector<HTMLElement>("#streakr")!,
+  years: [2026],
+  days: [{ date: "2026-07-28", count: 7, sources: { github: 5, gitlab: 2 } }],
+  showDayDetail: true,
+});
+```
+
+## Custom panel & async details
+
+Keep activity records and fetching in your application when you need custom layouts or
+server-fetched details. Streakr emits a `StreakrDay` with the date and filtered totals; it
+does not fetch details.
 
 ```html
 <div id="streakr"></div>

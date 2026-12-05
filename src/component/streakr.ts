@@ -18,6 +18,7 @@ import { h } from "./dom";
 import { renderHeader, type HeaderActions } from "./header";
 import { enabledSourceState, syncSourceState } from "./sources";
 import { createBodyRenderer, type ReadyBody } from "./render/body";
+import { createDayDetail, type DayDetail } from "./render/day-detail";
 import { createRingRenderer, RING_CX, RING_CY, updateRingCenter } from "./render/ring";
 import { computeRenderFlags, type RenderFlags } from "./selectors";
 import { applyAccentVars, createThemeController } from "./theme";
@@ -41,6 +42,7 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
   cfg.target.appendChild(root);
 
   const tooltip = createTooltip(ctx);
+  let dayDetail: DayDetail | null = null;
 
   let currentCard: HTMLElement | null = null;
   let currentDraw: (() => void) | null = null;
@@ -87,6 +89,7 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
     state.selectedDay = day.date;
     state.selectedDate = day.dateKey;
     markSelectedDay(root, day.dateKey);
+    dayDetail?.update();
     notifyDaySelection(ctx, day);
   };
 
@@ -114,6 +117,7 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
     }
     markSelectedDay(root, validated, localDateKey(state.selectedDay));
     syncRingSelection(validated);
+    dayDetail?.update();
   };
 
   const clearSelection = (): void => {
@@ -216,6 +220,19 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
     }
     appendBody(card, flags, isRevealing);
 
+    if (cfg.showDayDetail) {
+      dayDetail ??= createDayDetail(ctx, { onClear: () => clearSelection() });
+      const hideDetail = flags.isLoading || flags.isError;
+      dayDetail.el.hidden = hideDetail;
+      if (!hideDetail) {
+        dayDetail.update(flags.leveled);
+      }
+      card.appendChild(dayDetail.el);
+    } else if (dayDetail) {
+      dayDetail.el.remove();
+      dayDetail = null;
+    }
+
     if (wasOpen) {
       mountYearModal(card);
     }
@@ -300,6 +317,7 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
         if (patch.selectedDate !== undefined) {
           markSelectedDay(root, state.selectedDate, localDateKey(state.selectedDay));
           syncRingSelection(state.selectedDate);
+          dayDetail?.update();
         }
       } else {
         render();
@@ -319,6 +337,8 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
       theme.cleanup();
       document.removeEventListener("keydown", onKey);
       tooltip.destroy();
+      dayDetail?.el.remove();
+      dayDetail = null;
       root.remove();
     },
   };

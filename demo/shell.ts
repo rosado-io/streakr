@@ -178,7 +178,15 @@ export const RECIPE_SNIPPETS: Record<string, string> = {
     "})",
   ].join("\n"),
   detail: [
-    "// sync an external detail panel with selection and source toggles",
+    "// built-in day detail panel (zero host boilerplate)",
+    "createStreakr({",
+    "  target: document.querySelector('#streakr'),",
+    "  years: [2026],",
+    "  days,",
+    "  showDayDetail: true,",
+    "})",
+    "",
+    "// or build a custom panel with onDaySelect + clearSelection()",
     "const streakr = createStreakr({",
     "  target: document.querySelector('#streakr'),",
     "  years: [2026],",
@@ -186,16 +194,8 @@ export const RECIPE_SNIPPETS: Record<string, string> = {
     "  onDaySelect(day) {",
     "    panel.textContent = `${day.date}: ${day.count} contributions`",
     "  },",
-    "  onSourceToggle(_key, _enabled, active) {",
-    "    renderFilters(active)",
-    "    panel.textContent = 'Select a day to inspect.'",
-    "  },",
     "})",
-    "",
-    "clearBtn.addEventListener('click', () => {",
-    "  streakr.clearSelection()",
-    "  panel.textContent = 'Select a day to inspect.'",
-    "})",
+    "clearBtn.addEventListener('click', () => streakr.clearSelection())",
   ].join("\n"),
 };
 
@@ -436,11 +436,6 @@ export function shellHtml(): string {
           </div>
         </div>
       </div>
-
-      <section class="lv2-day-detail" id="day-detail" aria-labelledby="day-detail-title" aria-live="polite" aria-atomic="true">
-        <h3 id="day-detail-title">Every day has a story.</h3>
-        <p>Select a day in either calendar to explore its activity.</p>
-      </section>
 
       <div class="lv2-pg">
         <div class="lv2-panel lv2-controls">
