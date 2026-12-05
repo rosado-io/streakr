@@ -884,6 +884,14 @@ a:hover {
   line-height: 1.6;
   color: rgba(255, 255, 255, 0.5);
 }
+.lv2-pillar-code {
+  display: block;
+  margin-top: 12px;
+  font: 12px/1.5 "JetBrains Mono", ui-monospace, monospace;
+  color: var(--lv2-accent);
+  white-space: normal;
+  word-break: break-word;
+}
 
 /* ── Records ─────────────────────────────────────────────── */
 
