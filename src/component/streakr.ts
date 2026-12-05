@@ -1,12 +1,24 @@
-import type { StreakrInstance, StreakrOptions, StreakrSourceState, StreakrUpdate } from "../types";
-import { validateSelectedYear, validateSourceState } from "./contract";
+import type {
+  StreakrInstance,
+  StreakrOptions,
+  StreakrSourceState,
+  StreakrState,
+  StreakrUpdate,
+} from "../types";
+import { dayToHandRotation } from "./calendar";
+import {
+  parseDateKey,
+  validateSelectedDate,
+  validateSelectedYear,
+  validateSourceState,
+} from "./contract";
 import type { ComponentCtx } from "./config";
 import { createInitialState, resolveConfig } from "./config";
 import { h } from "./dom";
 import { renderHeader, type HeaderActions } from "./header";
 import { enabledSourceState, syncSourceState } from "./sources";
 import { createBodyRenderer, type ReadyBody } from "./render/body";
-import { createRingRenderer } from "./render/ring";
+import { createRingRenderer, RING_CX, RING_CY, updateRingCenter } from "./render/ring";
 import { computeRenderFlags, type RenderFlags } from "./selectors";
 import { applyAccentVars, createThemeController } from "./theme";
 import { createTooltip } from "./tooltip";
@@ -71,9 +83,48 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
 
   const selectDay = (day: RenderableDay): void => {
     state.selectedDay = day.date;
+    state.selectedDate = day.dateKey;
     markSelectedDay(root, day.dateKey);
     notifyDaySelection(ctx, day);
   };
+
+  const syncRingSelection = (date: string | null): void => {
+    if (!date) return;
+    const svgEl = root.querySelector<SVGElement>(".sk-ring-svg");
+    const handGroup = svgEl?.querySelector<SVGGElement>(".sk-ring-hand");
+    const centerEl = root.querySelector<HTMLElement>(".sk-ring-center");
+    if (!svgEl || !handGroup || !centerEl) return;
+    const days = computeRenderFlags(ctx).leveled;
+    const found = days.find((d) => d.dateKey === date);
+    if (!found) return;
+    updateRingCenter(centerEl, found);
+    handGroup.setAttribute(
+      "transform",
+      `rotate(${(dayToHandRotation(found.date, days.length) * 180) / Math.PI}, ${RING_CX}, ${RING_CY})`,
+    );
+  };
+
+  const selectDayProgrammatic = (date: string | null): void => {
+    const validated = validateSelectedDate(date);
+    state.selectedDate = validated;
+    if (validated !== null) {
+      state.selectedDay = parseDateKey(validated, "selectedDate");
+    }
+    markSelectedDay(root, validated);
+    syncRingSelection(validated);
+  };
+
+  const clearSelection = (): void => {
+    selectDayProgrammatic(null);
+  };
+
+  const getState = (): StreakrState => ({
+    year: state.year,
+    range: cfg.range,
+    activeSources: cfg.sources.filter((s) => state.sources[s.key]).map((s) => s.key),
+    selectedDate: state.selectedDate,
+    mode: state.mode,
+  });
 
   const resetSelectedDay = (): void => {
     const days = computeRenderFlags(ctx).leveled;
@@ -97,6 +148,8 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
     ) as ReadyBody;
     card.appendChild(bodyEl);
     bodyEl.__skDraw?.();
+    state.mode = root.querySelector(".sk-ring") !== null ? "ring" : "heatmap";
+    markSelectedDay(root, state.selectedDate);
     if (bodyEl.__skObserveTarget) {
       observedWrap = bodyEl.__skObserveTarget;
       lastDrawWidth = observedWrap.getBoundingClientRect().width;
@@ -218,6 +271,9 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
       state.sources = { ...state.sources, ...validateSourceState(next, cfg.sources) };
       render();
     },
+    selectDay: selectDayProgrammatic,
+    clearSelection,
+    getState,
     destroy(): void {
       resizeObs.disconnect();
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);

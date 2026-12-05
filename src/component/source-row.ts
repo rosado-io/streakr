@@ -5,7 +5,7 @@ import type { Tooltip } from "./tooltip";
 
 const renderSourceIcon = (source: ComponentCtx["cfg"]["sources"][number]): HTMLElement => {
   const builtInIcon = sourceIconHtml(source);
-  const customIcon = source.icon?.();
+  const customIcon = typeof source.icon === "function" ? source.icon() : undefined;
   if (customIcon && customIcon.namespaceURI !== "http://www.w3.org/2000/svg") {
     throw new Error(`streakr: source "${source.key}" icon must return an SVG element`);
   }
