@@ -272,6 +272,7 @@ function renderControls(): void {
   input.value = state.accent;
   input.addEventListener("input", (event) => {
     state.accent = (event.target as HTMLInputElement).value;
+    swatches.querySelectorAll(".lv2-swatch.active").forEach((el) => el.classList.remove("active"));
     updateAll({ accent: state.accent });
     renderLiveCode();
   });

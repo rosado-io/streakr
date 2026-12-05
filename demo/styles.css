@@ -418,6 +418,7 @@ a:hover {
 .lv2-stage {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   gap: clamp(16px, 2vw, 24px);
   align-items: flex-start;
 }
@@ -432,6 +433,7 @@ a:hover {
 }
 .lv2-stage-mobile {
   flex: 0 1 368px;
+  width: min(368px, 100%);
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -497,10 +499,7 @@ a:hover {
   color: rgba(31, 35, 40, 0.55);
 }
 
-/* The component's own responsive rules are viewport media queries, but this
-   phone preview is a narrow CONTAINER on a wide viewport. Mirror the library's
-   (max-width: 760px) block here so the embedded instance lays out like it does
-   on a real phone. Long term this belongs in streakr.css as @container rules. */
+/* Tune the 368px phone mockup padding and font scale to match a compact mobile viewport. */
 .lv2-phone .sk-root {
   padding: 14px;
 }
@@ -669,7 +668,19 @@ a:hover {
   border-radius: 8px;
   padding: 0;
   background: transparent;
+  overflow: hidden;
   cursor: pointer;
+}
+.lv2-swatch-custom input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.lv2-swatch-custom input[type="color"]::-webkit-color-swatch {
+  border: 0;
+  border-radius: 6px;
+}
+.lv2-swatch-custom input[type="color"]::-moz-color-swatch {
+  border: 0;
+  border-radius: 6px;
 }
 .lv2-switches {
   display: flex;
@@ -760,10 +771,11 @@ a:hover {
   border-bottom-color: var(--lv2-accent);
 }
 .lv2-panel > .lv2-panel-bar {
-  padding: 0 12px 0 0;
+  min-height: 48px;
+  padding: 0 18px 0 8px;
 }
 .lv2-panel > .lv2-panel-bar .lv2-panel-title {
-  padding-left: 16px;
+  padding-left: 12px;
 }
 .lv2-code {
   margin: 0;
@@ -793,7 +805,7 @@ a:hover {
 
 .lv2-sources {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
   background: var(--lv2-hair);
   border: 1px solid var(--lv2-hair);
@@ -1055,7 +1067,7 @@ a:hover {
 
 /* ── Narrow viewports ────────────────────────────────────── */
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
   .lv2-facts {
     flex: 1 1 100%;
     border-left: 0;
@@ -1063,18 +1075,36 @@ a:hover {
     border-top: 1px solid var(--lv2-hair);
     padding-top: 8px;
   }
-  .lv2-stage-mobile {
-    flex: 1 1 100%;
-    align-items: center;
+}
+
+@media (max-width: 860px) {
+  .lv2-sources {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .lv2-phone {
-    width: min(368px, 100%);
-    margin: 0 auto;
+}
+
+@media (max-width: 860px) and (min-width: 561px) {
+  .lv2-source:last-child {
+    grid-column: 1 / -1;
   }
-  .lv2-stage-mobile .lv2-stage-label {
-    width: min(368px, 100%);
-    margin: 0 auto;
+}
+
+@media (max-width: 560px) {
+  .lv2-sources {
+    grid-template-columns: 1fr;
   }
+}
+
+.lv2-btn:focus-visible,
+.lv2-copy:focus-visible,
+.lv2-tab:focus-visible,
+.lv2-seg-btn:focus-visible,
+.lv2-swatch:focus-visible,
+.lv2-switch-row:focus-visible,
+.lv2-star:focus-visible,
+.lv2-nav-links a:focus-visible {
+  outline: 2px solid var(--lv2-accent);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1128,7 +1158,6 @@ a:hover {
 
 /* Printed geometric accents, without bevels or elevation. */
 .lv2-day-detail::before,
-.lv2-day-detail::after,
 .lv2-controls::after {
   content: "";
   position: absolute;
@@ -1136,29 +1165,22 @@ a:hover {
   z-index: -1;
 }
 .lv2-day-detail::before {
-  right: 18px;
-  top: 18px;
-  width: 104px;
-  height: 64px;
-  opacity: 0.32;
-  background: radial-gradient(circle, var(--lv2-accent) 1.5px, transparent 1.8px) 0 0 / 12px 12px;
-  mask-image: linear-gradient(110deg, transparent, #000);
-}
-.lv2-day-detail::after {
-  right: -20px;
-  bottom: -46px;
-  width: 136px;
-  height: 136px;
-  border: 1px solid rgba(123, 168, 232, 0.26);
-  border-radius: 22px;
-  background: rgba(123, 168, 232, 0.07);
-  transform: rotate(-20deg);
+  right: -4px;
+  top: -4px;
+  width: 120px;
+  height: 96px;
+  opacity: 0.3;
+  background: radial-gradient(circle, var(--lv2-accent) 1.4px, transparent 1.7px) 0 0 / 10px 10px;
+  -webkit-mask-image: radial-gradient(circle at 100% 0%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(circle at 100% 0%, #000 0%, transparent 72%);
 }
 .lv2-controls::after {
-  right: 16px;
-  top: 16px;
-  width: 54px;
-  height: 30px;
-  background: radial-gradient(circle, #7ba8e8 1px, transparent 1.4px) 0 0 / 9px 9px;
-  opacity: 0.35;
+  right: -4px;
+  top: -4px;
+  width: 72px;
+  height: 56px;
+  opacity: 0.3;
+  background: radial-gradient(circle, #7ba8e8 1.2px, transparent 1.5px) 0 0 / 8px 8px;
+  -webkit-mask-image: radial-gradient(circle at 100% 0%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(circle at 100% 0%, #000 0%, transparent 72%);
 }
