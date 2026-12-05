@@ -3,7 +3,6 @@
 import "./fonts.css";
 import "./styles.css";
 import {
-  AGENT_SOURCES,
   createStreakr,
   type StreakrInstance,
   type StreakrSource,
@@ -11,6 +10,7 @@ import {
   type StreakrTheme,
   type StreakrUpdate,
 } from "../src/index";
+import { AGENT_SOURCES } from "../src/presets";
 import { renderDayDetail } from "./day-detail";
 import { StreakrSampleData } from "./sample-data";
 import {

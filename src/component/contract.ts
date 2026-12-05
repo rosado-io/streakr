@@ -81,8 +81,12 @@ export const normalizeSources = (sources: readonly unknown[]): StreakrSource[] =
     if (colorProbe.style.color.length === 0) {
       throw new Error(`streakr: source "${source.key}" has an invalid color`);
     }
-    if (source.icon !== undefined && typeof source.icon !== "function") {
-      throw new Error(`streakr: source "${source.key}" icon must be a function`);
+    if (
+      source.icon !== undefined &&
+      typeof source.icon !== "string" &&
+      typeof source.icon !== "function"
+    ) {
+      throw new Error(`streakr: source "${source.key}" icon must be a string or function`);
     }
     keys.add(source.key);
     return { ...source } as StreakrSource;

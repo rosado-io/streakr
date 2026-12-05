@@ -10,6 +10,14 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/streakr.js"
     },
+    "./presets": {
+      "types": "./dist/presets.d.ts",
+      "import": "./dist/presets.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "import": "./dist/element.js"
+    },
     "./styles.css": "./dist/streakr.css"
   },
   "files": [
@@ -26,7 +34,7 @@
     "lint:fix": "eslint . --fix",
     "audit:security": "pnpm audit --audit-level low",
     "audit:dead-code": "knip",
-    "check:package": "publint && attw --pack . --profile esm-only --entrypoints . --ignore-rules cjs-resolves-to-esm",
+    "check:package": "publint && attw --pack . --profile esm-only --entrypoints . ./presets ./element --ignore-rules cjs-resolves-to-esm",
     "check:size": "node scripts/check-size.mjs",
     "format": "prettier --write 'src/**/*.ts' 'demo/**/*.ts' '*.config.ts' 'eslint.config.js'",
     "format:check": "prettier --check 'src/**/*.ts' 'demo/**/*.ts' '*.config.ts' 'eslint.config.js'",

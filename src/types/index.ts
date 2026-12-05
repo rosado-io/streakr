@@ -22,7 +22,7 @@ export interface StreakrSource {
   readonly key: string;
   readonly name: string;
   readonly color: string;
-  readonly icon?: () => SVGElement;
+  readonly icon?: string | (() => SVGElement);
 }
 
 export interface StreakrOptions {
