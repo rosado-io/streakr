@@ -4,7 +4,7 @@ Thanks for your interest in contributing!
 
 ## Development setup
 
-Use Node.js 22 and [pnpm](https://pnpm.io). The repository pins pnpm 10.12.2
+Use Node.js 22 and [pnpm](https://pnpm.io). The repository pins pnpm 10.34.9
 through the `packageManager` field.
 
 ```bash
@@ -14,10 +14,12 @@ pnpm test            # vitest in watch mode
 pnpm test:ci         # single run with coverage
 pnpm lint            # eslint
 pnpm typecheck       # tsc --noEmit
+pnpm typecheck:demo  # tsc --noEmit (demo)
 pnpm format:check    # prettier
 pnpm audit:dead-code # knip
 pnpm build           # library build
 pnpm build:demo      # production demo build
+pnpm check:size      # bundle size budgets
 pnpm check:package   # npm exports and declaration contract
 ```
 

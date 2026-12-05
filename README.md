@@ -108,36 +108,95 @@ local day.
 
 ### `createStreakr(options)`
 
-| Option           | Type                                  | Default       | Purpose                                  |
-| ---------------- | ------------------------------------- | ------------- | ---------------------------------------- |
-| `target`         | `HTMLElement`                         | required      | Element that receives the component.     |
-| `days`           | `readonly StreakrDay[]`               | required      | Serializable activity data to present.   |
-| `years`          | `readonly number[]`                   | required      | Available year tabs.                     |
-| `year`           | `number`                              | last year     | Selected year.                           |
-| `today`          | `string`                              | current date  | `YYYY-MM-DD` reference for year-to-date. |
-| `status`         | `loading \| empty \| ready \| error`  | `ready`       | Presentation lifecycle state.            |
-| `errorMessage`   | `string`                              | built-in copy | Message rendered by the error state.     |
-| `sources`        | `readonly StreakrSource[]`            | host presets  | Labels, colors, icons, and filter keys.  |
-| `theme`          | `dark \| light \| system`             | `dark`        | Visual theme.                            |
-| `accent`         | six-digit hex color                   | `#39d353`     | Accent and optional heatmap tint.        |
-| `tintHeatmap`    | `boolean`                             | `true`        | Derive heat levels from the accent.      |
-| `showSources`    | `boolean`                             | `true`        | Show source filter chips when useful.    |
-| `showStats`      | `boolean`                             | `true`        | Show computed records.                   |
-| `onDaySelect`    | `(day: StreakrDay) => void`           | —             | Observe a user-selected day with filtered counts. |
-| `onYearChange`   | `(year) => void`                      | —             | Observe a user-selected year.            |
-| `onSourceToggle` | `(key, enabled, sourceState) => void` | —             | Observe source filter changes.           |
+| Option             | Type                                            | Default                    | Purpose                                                               |
+| ------------------ | ----------------------------------------------- | -------------------------- | --------------------------------------------------------------------- |
+| `target`           | `HTMLElement`                                   | required                   | Element that receives the component.                                  |
+| `days`             | `readonly StreakrDay[]`                         | required                   | Serializable activity data to present.                                |
+| `years`            | `readonly number[]`                             | required                   | Available year tabs.                                                  |
+| `year`             | `number`                                        | last year                  | Selected year (used when `range: "year"`).                            |
+| `range`            | `"year" \| "rolling"`                           | `"year"`                   | Calendar window: full calendar year or rolling last 53 weeks.         |
+| `weekStart`        | `0 \| 1`                                        | `0`                        | First day of the week: `0` (Sunday) or `1` (Monday).                  |
+| `today`            | `string`                                        | current date               | `YYYY-MM-DD` reference for year-to-date and rolling ranges.           |
+| `status`           | `"loading" \| "empty" \| "ready" \| "error"`    | `"ready"`                  | Presentation lifecycle state.                                         |
+| `errorMessage`     | `string`                                        | `labels.errorFallback`     | Message rendered by the error state.                                  |
+| `sources`          | `readonly StreakrSource[]`                      | host presets               | Labels, colors, icons, and filter keys.                               |
+| `theme`            | `"dark" \| "light" \| "system"`                 | `"dark"`                   | Visual theme.                                                         |
+| `accent`           | six-digit hex color                             | `"#39d353"`                | Accent and optional heatmap tint.                                     |
+| `tintHeatmap`      | `boolean`                                       | `true`                     | Derive heat levels from the accent.                                   |
+| `levels`           | `StreakrLevels`                                 | `"quantile"`               | Intensity mapping: `"quantile"`, `"linear"`, `[t1, t2, t3]`, or fn.   |
+| `streakGraceToday` | `boolean`                                       | `true`                     | Preserve `currentStreak` from yesterday when today has `0` activity.  |
+| `title`            | `string \| null`                                | `"streakr"`                | Header title text; pass `null` to omit the title.                     |
+| `showBrand`        | `boolean`                                       | `true`                     | Render the brand mark in the header.                                  |
+| `showHeader`       | `boolean`                                       | `true`                     | Render the header section.                                            |
+| `showSources`      | `boolean`                                       | `true`                     | Show source filter chips when useful.                                 |
+| `showStats`        | `boolean`                                       | `true`                     | Show computed records.                                                |
+| `locale`           | `string`                                        | `"en-US"`                  | BCP 47 locale tag for `Intl` months, weekdays, dates, and numbers.    |
+| `labels`           | `Partial<StreakrLabels>`                        | `DEFAULT_LABELS`           | Override user-visible strings and ARIA labels.                        |
+| `selectedDate`     | `string \| null`                                | —                          | Initial or controlled selected date (`YYYY-MM-DD`), or `null`.        |
+| `tooltipContainer` | `HTMLElement`                                   | Popover API / `body`       | Fallback portal container for tooltips when Popover API is bypassed.  |
+| `onDaySelect`      | `((day: StreakrDay) => void) \| null`           | —                          | Observe a user-selected day with filtered counts.                     |
+| `onYearChange`     | `(year: number) => void`                        | —                          | Observe a user-selected year.                                         |
+| `onSourceToggle`   | `(key, enabled, sourceState) => void`           | —                          | Observe source filter changes (including "Enable all").               |
 
-The instance exposes:
+#### Intensity levels (`levels`)
+
+`levels` controls how non-zero counts map to intensity tiers `1..4` (`0` is always level `0`):
+
+- `"quantile"` (default): `[0.25, 0.55, 0.8]` percentiles over non-zero days.
+- `"linear"`: evenly spaced buckets from `0` to `max`.
+- `readonly [number, number, number]`: explicit ascending thresholds `[t1, t2, t3]` (values `<= t1` → `1`, `<= t2` → `2`, `<= t3` → `3`, `> t3` → `4`).
+- `(count, { max, nonZero }) => 0 | 1 | 2 | 3 | 4`: custom mapper function.
+
+#### Instance methods
 
 ```ts
 streakr.update({ days, status: "ready" });
 streakr.setYear(2025);
 streakr.setSources({ work: false });
+streakr.selectDay("2026-07-28"); // or streakr.selectDay(null)
+streakr.clearSelection();
+const state = streakr.getState(); // { year, range, activeSources, selectedDate, mode }
 streakr.destroy();
 ```
 
-`target` is intentionally absent from `update()`. Destroy and recreate an
-instance to move it.
+`selectDay(date)` and `clearSelection()` update cell and ring selection in place without
+rebuilding the SVG and do not emit `onDaySelect`. `target` is intentionally absent from
+`update()` — destroy and recreate an instance to move it.
+
+#### Localization (`locale` & `labels`)
+
+Pass any BCP 47 `locale` to localize month labels, weekday labels, numbers, and tooltip
+dates via `Intl.DateTimeFormat` and `Intl.NumberFormat`. Combine with `labels` (partial
+overrides over `DEFAULT_LABELS`) to translate UI strings and ARIA labels:
+
+```ts
+import { createStreakr, DEFAULT_LABELS } from "@rosado-io/streakr";
+
+createStreakr({
+  target,
+  years: [2026],
+  days,
+  locale: "es-MX",
+  weekStart: 1,
+  labels: {
+    ...DEFAULT_LABELS,
+    totalContributions: "Contribuciones totales",
+    bestStreak: "Mejor racha",
+    currentStreak: "Racha actual",
+    activeDays: "Días activos",
+    daysUnit: "días",
+    less: "Menos",
+    more: "Más",
+  },
+});
+```
+
+#### Tooltips
+
+Tooltips render in the browser's Top Layer via the native Popover API (`popover="manual"`),
+preventing clipping inside containers with `overflow: hidden` or `transform`. When Popover
+API is unavailable (or when `tooltipContainer` is explicitly provided), tooltips mount in a
+theme-synced portal inside `tooltipContainer` or `document.body`.
 
 ### Explore a day
 
@@ -172,38 +231,152 @@ The live demo includes an application-owned day panel. See the
 [day-detail recipe](docs/recipes/day-detail.md) for asynchronous details with
 stale-response protection.
 
-### Visual sources
+### Visual presets (`@rosado-io/streakr/presets`)
 
-`DEFAULT_SOURCES` contains GitHub, GitLab, and Bitbucket presentation presets.
-`AGENT_SOURCES` contains Claude, Codex, opencode, Copilot, Kimi, and Antigravity presets. They do
-not fetch or classify data.
+Built-in brand icons live in a dedicated tree-shakeable entrypoint so the core bundle stays
+small when you only use a subset of sources or bring your own icons.
+
+- Collections: `DEFAULT_SOURCES` (`github`, `gitlab`, `bitbucket`) and `AGENT_SOURCES`
+  (`claude`, `codex`, `opencode`, `copilot`, `kimi`, `antigravity`).
+- Named presets: `github`, `gitlab`, `bitbucket`, `claude`, `codex`, `opencode`, `copilot`,
+  `kimi`, `antigravity`.
 
 ```ts
-import { AGENT_SOURCES, DEFAULT_SOURCES, createStreakr } from "@rosado-io/streakr";
+import { createStreakr } from "@rosado-io/streakr";
+import { AGENT_SOURCES, DEFAULT_SOURCES, github, claude } from "@rosado-io/streakr/presets";
 
+// Import everything
 createStreakr({
   target,
   years,
   days,
   sources: [...DEFAULT_SOURCES, ...AGENT_SOURCES],
 });
+
+// Or tree-shake to only the sources you render
+createStreakr({
+  target,
+  years,
+  days,
+  sources: [github, claude],
+});
 ```
 
-A custom icon is a factory returning an SVG node, so Streakr never inserts
-consumer-provided HTML:
+A custom `StreakrSource.icon` accepts either an inline SVG string (parsed and sanitized in an
+inert `<template>`) or a factory returning an `SVGElement`:
 
 ```ts
 const source = {
   key: "work",
   name: "Work",
   color: "#39d353",
-  icon() {
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 16 16");
-    return svg;
-  },
+  icon: '<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><circle cx="8" cy="8" r="6"/></svg>',
 };
 ```
+
+### Web Component (`@rosado-io/streakr/element`)
+
+`@rosado-io/streakr/element` exports `defineStreakrElement(tagName = "streakr-calendar")`
+with zero import-time side effects. Call it once in browser code to register the custom element.
+
+- **Observed attributes:** `theme`, `accent`, `year`, `range`, `locale`, `week-start`.
+- **Properties:** `options` (`StreakrElementOptions`), `days` (`StreakrDay[]`), `instance`
+  (read-only `StreakrInstance | null`).
+- **Methods:** `selectDay(date)`, `clearSelection()`, `getState()`.
+
+#### React
+
+```tsx
+import { useEffect, useRef } from "react";
+import { defineStreakrElement, type StreakrElement } from "@rosado-io/streakr/element";
+import "@rosado-io/streakr/styles.css";
+
+defineStreakrElement();
+
+export function ActivityCalendar({ days }: { days: StreakrDay[] }) {
+  const ref = useRef<StreakrElement>(null);
+
+  useEffect(() => {
+    if (!ref.current) return;
+    ref.current.options = { range: "rolling", weekStart: 1, onDaySelect: console.log };
+    ref.current.days = days;
+  }, [days]);
+
+  return <streakr-calendar ref={ref} theme="dark" accent="#39d353" />;
+}
+```
+
+#### Vue
+
+```vue
+<script setup lang="ts">
+import { onMounted, ref, watchEffect } from "vue";
+import { defineStreakrElement, type StreakrElement } from "@rosado-io/streakr/element";
+import "@rosado-io/streakr/styles.css";
+
+defineStreakrElement();
+
+const props = defineProps<{ days: StreakrDay[] }>();
+const el = ref<StreakrElement | null>(null);
+
+onMounted(() => {
+  watchEffect(() => {
+    if (!el.value) return;
+    el.value.days = props.days;
+  });
+});
+</script>
+
+<template>
+  <streakr-calendar ref="el" theme="dark" range="rolling" locale="en-US" />
+</template>
+```
+
+#### Astro
+
+```astro
+---
+import "@rosado-io/streakr/styles.css";
+const { days } = Astro.props;
+---
+
+<streakr-calendar id="activity" theme="dark" range="rolling" data-days={JSON.stringify(days)} />
+
+<script>
+  import { defineStreakrElement, type StreakrElement } from "@rosado-io/streakr/element";
+
+  defineStreakrElement();
+  const el = document.querySelector<StreakrElement>("#activity");
+  if (el?.dataset.days) {
+    el.days = JSON.parse(el.dataset.days);
+  }
+</script>
+```
+
+## Migrating from v1 to v2
+
+`v2.0.0` moves built-in source presets (and their brand SVGs) out of the root entrypoint into
+`@rosado-io/streakr/presets` to keep the core bundle lean and tree-shakeable.
+
+```diff
+- import { createStreakr, DEFAULT_SOURCES, AGENT_SOURCES } from "@rosado-io/streakr";
++ import { createStreakr } from "@rosado-io/streakr";
++ import { DEFAULT_SOURCES, AGENT_SOURCES } from "@rosado-io/streakr/presets";
+```
+
+Other notable v2 changes:
+
+- **`streakGraceToday` defaults to `true`:** when today has `0` contributions, `Current Streak`
+  continues counting backwards from yesterday instead of dropping to `0` at midnight. Pass
+  `streakGraceToday: false` to restore v1 behavior.
+- **`enableAllSources` emits `onSourceToggle`:** clicking "Enable all" when all sources are
+  disabled now notifies `onSourceToggle` for each re-enabled source so external panels stay
+  in sync.
+- **Top-layer tooltips:** tooltips now use the native Popover API (`popover="manual"`) with an
+  automatic portal fallback (`tooltipContainer` / `document.body`), removing the need for host
+  `MutationObserver` workarounds.
+- **Inline SVG string icons:** `StreakrSource.icon` now accepts a sanitized SVG `string` in
+  addition to a `() => SVGElement` factory.
 
 ## Recipes
 
@@ -214,6 +387,7 @@ Recipes are application-owned examples, not runtime exports:
 - [Custom API with loading and errors](docs/recipes/custom-api.md)
 - [Local Git snapshot](docs/recipes/local-git.md)
 - [Merge several sources](docs/recipes/multiple-sources.md)
+- [Day detail panel](docs/recipes/day-detail.md)
 
 Copy a recipe, adapt it, or ignore it and produce the contract however you want.
 Keep credentials in a server, CI job, or local build process—not in browser
@@ -247,10 +421,12 @@ dependencies.
 ```sh
 pnpm install
 pnpm typecheck
+pnpm typecheck:demo
 pnpm lint
 pnpm test:ci
 pnpm build
 pnpm build:demo
+pnpm check:size
 pnpm audit:dead-code
 pnpm check:package
 ```
