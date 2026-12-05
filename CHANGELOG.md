@@ -1,3 +1,6 @@
+## [2.0.0](https://github.com/rosado-io/streakr/compare/v1.5.1...v2.0.0) (2026-12-05)
+* feat!: streakr v2 — controlled selection, i18n, rolling range, presets entrypoint and web component ([`b67190a`](https://github.com/rosado-io/streakr/commit/b67190a73918f0c83c676466c411becb597f592a)) by **Eduardo Rosado**
+
 ## [1.5.1](https://github.com/rosado-io/streakr/compare/v1.5.0...v1.5.1) (2026-12-05)
 * fix(component): refine stat card dot accents and polish demo layout ([`64a6265`](https://github.com/rosado-io/streakr/commit/64a62659176c6f0777db479673dd95e3e590f8c2)) by **Eduardo Rosado**
 
