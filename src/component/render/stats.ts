@@ -22,8 +22,16 @@ export const loadingStatCard = (label: string, suffix?: string, digits: 2 | 3 = 
     ]),
   ]);
 
-export const formatActiveRate = (activeDays: number, year: number | null): string => {
+export const formatActiveRate = (
+  activeDays: number,
+  year: number | null,
+  locale = "en-US",
+): string => {
   if (year == null) return "0";
   const totalDays = padDaysToYear([], year).length;
-  return ((activeDays / totalDays) * 100).toFixed(1);
+  const pct = (activeDays / totalDays) * 100;
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(pct);
 };
