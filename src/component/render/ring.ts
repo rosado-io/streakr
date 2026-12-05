@@ -1,13 +1,18 @@
+import type { StreakrLabels } from "../../types";
+import { DEFAULT_LABELS } from "../../types/labels";
 import {
   dayAngle,
   dayToHandRotation,
   fmtDateLong,
   fmtDateShort,
+  fmtNumber,
+  getMonthLabelsShort,
   localDateKey,
-  MONTH_LABELS_SHORT,
+  padDaysToRange,
   padDaysToYear,
   parseLocalDate,
   polarToCartesian,
+  rollingRange,
 } from "../calendar";
 import type { ComponentCtx } from "../config";
 import { h, svg } from "../dom";
@@ -27,6 +32,7 @@ const RING_HAND_START_R = 70;
 const RING_HAND_END_R = 154;
 const RING_DAY_STROKE_WIDTH = 2.85;
 const RING_SKELETON_REVOLUTION_MS = 2000;
+const RING_MONTH_MIN_DAY_GAP = 20;
 
 const describeCirclePath = (cx: number, cy: number, r: number): string =>
   `M ${cx + r},${cy} A ${r},${r} 0 1,0 ${cx - r},${cy} A ${r},${r} 0 1,0 ${cx + r},${cy} Z`;
@@ -36,21 +42,33 @@ const describeAnnulusPath = (cx: number, cy: number, innerR: number, outerR: num
 
 const ringLineColor = (level: number): string => `var(--sk-heat-${level})`;
 
-const ringDayAriaLabel = (day: LeveledDay): string =>
-  `${day.date.getDate()} ${MONTH_LABELS_SHORT[day.date.getMonth()]} ${day.date.getFullYear()}, ${formatTotalLabel(day.total)}`;
+const ringDayAriaLabel = (
+  day: LeveledDay,
+  monthNames: readonly string[],
+  labels: Pick<StreakrLabels, "contributions">,
+): string =>
+  `${day.date.getDate()} ${monthNames[day.date.getMonth()] ?? ""} ${day.date.getFullYear()}, ${formatTotalLabel(day.total, labels)}`;
 
 const dayStartMs = (day: Date): number =>
   new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
 
-const ringCenterLabel = (day: RenderableDay): string =>
-  `Selected ${fmtDateLong(day.date)}. Tap to reset to today.`;
+const ringCenterLabel = (
+  day: RenderableDay,
+  locale = "en-US",
+  labels?: Pick<StreakrLabels, "ringResetAria">,
+): string => (labels?.ringResetAria ?? DEFAULT_LABELS.ringResetAria)(fmtDateLong(day.date, locale));
 
-export const updateRingCenter = (centerEl: HTMLElement, day: RenderableDay): void => {
-  centerEl.setAttribute("aria-label", ringCenterLabel(day));
+export const updateRingCenter = (
+  centerEl: HTMLElement,
+  day: RenderableDay,
+  locale = "en-US",
+  labels?: Pick<StreakrLabels, "ringResetAria">,
+): void => {
+  centerEl.setAttribute("aria-label", ringCenterLabel(day, locale, labels));
   const countEl = centerEl.querySelector<HTMLElement>(".sk-ring-count");
   const dateEl = centerEl.querySelector<HTMLElement>(".sk-ring-date");
-  if (countEl) countEl.textContent = String(day.total);
-  if (dateEl) dateEl.textContent = fmtDateShort(day.date);
+  if (countEl) countEl.textContent = fmtNumber(day.total, locale);
+  if (dateEl) dateEl.textContent = fmtDateShort(day.date, locale);
 };
 
 export const findDayByDateKey = (days: LeveledDay[], dateKey: string): LeveledDay => {
@@ -91,7 +109,7 @@ let ringClipIdSeq = 0;
 
 export const createRingRenderer = (ctx: ComponentCtx, onResetDay: () => void): RingRenderer => {
   const isFutureRingDay = (day: Date): boolean =>
-    isCurrentYear(ctx) && dayStartMs(day) > dayStartMs(ctx.cfg.today);
+    ctx.cfg.range === "year" && isCurrentYear(ctx) && dayStartMs(day) > dayStartMs(ctx.cfg.today);
 
   const createRingSvgBase = <T extends RenderableDay>(
     days: T[],
@@ -136,14 +154,21 @@ export const createRingRenderer = (ctx: ComponentCtx, onResetDay: () => void): R
       );
     });
 
-    const ringYear = ctx.state.year ?? ctx.cfg.today.getFullYear();
+    const monthNames = getMonthLabelsShort(ctx.cfg.locale);
     const monthLabels = svg("g", { class: "sk-ring-months" });
-    for (let month = 0; month < 12; month++) {
-      const firstDayOfMonth = new Date(ringYear, month, 1);
-      const startOfYear = new Date(ringYear, 0, 1);
-      const dayIndex = Math.round(
-        (firstDayOfMonth.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24),
-      );
+    let lastLabelIndex = -Infinity;
+    let firstLabelIndex: number | null = null;
+    days.forEach((day, dayIndex) => {
+      if (day.date.getDate() !== 1) return;
+      if (dayIndex - lastLabelIndex < RING_MONTH_MIN_DAY_GAP) return;
+      if (
+        firstLabelIndex !== null &&
+        totalDays - dayIndex + firstLabelIndex < RING_MONTH_MIN_DAY_GAP
+      ) {
+        return;
+      }
+      if (firstLabelIndex === null) firstLabelIndex = dayIndex;
+      lastLabelIndex = dayIndex;
       const angle = dayAngle(dayIndex, totalDays);
       const pos = polarToCartesian(RING_CX, RING_CY, RING_MONTH_LABEL_R, angle);
       monthLabels.appendChild(
@@ -158,10 +183,10 @@ export const createRingRenderer = (ctx: ComponentCtx, onResetDay: () => void): R
             "font-size": 9,
             "font-family": "'Geist', sans-serif",
           },
-          MONTH_LABELS_SHORT[month],
+          monthNames[day.date.getMonth()] ?? "",
         ),
       );
-    }
+    });
 
     const innerRing = svg("circle", {
       class: "sk-ring-inner",
@@ -203,31 +228,31 @@ export const createRingRenderer = (ctx: ComponentCtx, onResetDay: () => void): R
 
   const renderRingSvg = (days: LeveledDay[], selectedDay: Date): SVGElement => {
     const totalDays = days.length;
-    const svgEl = createRingSvgBase(
-      days,
-      "sk-ring-svg",
-      `Contribution ring for ${ctx.state.year ?? "selected year"}`,
-      (day) => {
-        const future = isFutureRingDay(day.date);
-        const isSelected = !future && localDateKey(day.date) === localDateKey(selectedDay);
-        const interactiveTabIndex = isSelected ? "0" : "-1";
-        return {
-          class: "sk-ring-line" + (future ? " sk-ring-line--future" : ""),
-          stroke: future ? "transparent" : ringLineColor(day.level),
-          "data-date": day.dateKey,
-          "data-future": future ? "true" : undefined,
-          tabindex: future ? undefined : interactiveTabIndex,
-          role: future ? undefined : "button",
-          "aria-label": future ? undefined : ringDayAriaLabel(day),
-          "aria-pressed": future ? undefined : String(isSelected),
-        };
-      },
-    );
+    const monthNames = getMonthLabelsShort(ctx.cfg.locale);
+    const period =
+      ctx.cfg.range === "rolling"
+        ? ctx.cfg.labels.last12Months
+        : String(ctx.state.year ?? "selected year");
+    const svgEl = createRingSvgBase(days, "sk-ring-svg", ctx.cfg.labels.ringAria(period), (day) => {
+      const future = isFutureRingDay(day.date);
+      const isSelected = !future && localDateKey(day.date) === localDateKey(selectedDay);
+      const interactiveTabIndex = isSelected ? "0" : "-1";
+      return {
+        class: "sk-ring-line" + (future ? " sk-ring-line--future" : ""),
+        stroke: future ? "transparent" : ringLineColor(day.level),
+        "data-date": day.dateKey,
+        "data-future": future ? "true" : undefined,
+        tabindex: future ? undefined : interactiveTabIndex,
+        role: future ? undefined : "button",
+        "aria-label": future ? undefined : ringDayAriaLabel(day, monthNames, ctx.cfg.labels),
+        "aria-pressed": future ? undefined : String(isSelected),
+      };
+    });
 
     const hand = createHandGroup();
     hand.setAttribute(
       "transform",
-      `rotate(${(dayToHandRotation(selectedDay, totalDays) * 180) / Math.PI}, ${RING_CX}, ${RING_CY})`,
+      `rotate(${(dayToHandRotation(selectedDay, totalDays, days[0]?.date) * 180) / Math.PI}, ${RING_CX}, ${RING_CY})`,
     );
     svgEl.appendChild(hand);
     return svgEl;
@@ -239,13 +264,13 @@ export const createRingRenderer = (ctx: ComponentCtx, onResetDay: () => void): R
       {
         class: "sk-ring-center",
         "data-sk-focus": "ring-reset",
-        "aria-label": ringCenterLabel(day),
+        "aria-label": ringCenterLabel(day, ctx.cfg.locale, ctx.cfg.labels),
         onclick: () => onResetDay(),
       },
       [
-        h("div", { class: "sk-ring-count", text: String(day.total) }),
-        h("div", { class: "sk-ring-date", text: fmtDateShort(day.date) }),
-        h("div", { class: "sk-ring-reset", text: "RESET" }),
+        h("div", { class: "sk-ring-count", text: fmtNumber(day.total, ctx.cfg.locale) }),
+        h("div", { class: "sk-ring-date", text: fmtDateShort(day.date, ctx.cfg.locale) }),
+        h("div", { class: "sk-ring-reset", text: ctx.cfg.labels.reset }),
       ],
     );
 
@@ -266,13 +291,18 @@ export const createRingRenderer = (ctx: ComponentCtx, onResetDay: () => void): R
   };
 
   const renderSkeletonRing = (): SVGElement => {
-    const skeletonYear = ctx.state.year ?? ctx.cfg.today.getFullYear();
-    const skeletonDays = padDaysToYear([], skeletonYear);
+    const skeletonDays =
+      ctx.cfg.range === "rolling"
+        ? (() => {
+            const { start, end } = rollingRange(ctx.cfg.today, ctx.cfg.weekStart);
+            return padDaysToRange([], start, end);
+          })()
+        : padDaysToYear([], ctx.state.year ?? ctx.cfg.today.getFullYear());
     const totalDays = skeletonDays.length;
     const svgEl = createRingSvgBase(
       skeletonDays,
       "sk-ring-svg sk-ring-svg--skeleton",
-      "Loading contribution ring",
+      ctx.cfg.labels.loadingRing,
       (_day, i) => ({
         class: "sk-ring-skeleton-line",
         stroke: "transparent",
@@ -287,6 +317,7 @@ export const createRingRenderer = (ctx: ComponentCtx, onResetDay: () => void): R
   };
 
   const skeletonCenterDate = (): Date => {
+    if (ctx.cfg.range === "rolling") return ctx.cfg.today;
     const year = ctx.state.year ?? ctx.cfg.today.getFullYear();
     return ctx.state.selectedDay.getFullYear() === year
       ? ctx.state.selectedDay
@@ -298,8 +329,11 @@ export const createRingRenderer = (ctx: ComponentCtx, onResetDay: () => void): R
       h("div", { class: "sk-ring-count" }, [
         h("span", { class: "sk-skeleton sk-ring-count-skeleton", "aria-hidden": true }),
       ]),
-      h("div", { class: "sk-ring-date", text: fmtDateShort(skeletonCenterDate()) }),
-      h("div", { class: "sk-ring-reset", text: "RESET" }),
+      h("div", {
+        class: "sk-ring-date",
+        text: fmtDateShort(skeletonCenterDate(), ctx.cfg.locale),
+      }),
+      h("div", { class: "sk-ring-reset", text: ctx.cfg.labels.reset }),
     ]);
 
   return { renderRing, renderSkeletonRing, renderSkeletonRingCenter };

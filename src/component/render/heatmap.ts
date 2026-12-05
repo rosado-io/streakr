@@ -1,10 +1,13 @@
+import type { StreakrLabels, StreakrWeekStart } from "../../types";
 import {
-  DAY_LABELS,
   fmtDateLong,
+  getWeekdayLabels,
   gridFromDays,
   localDateKey,
   monthHeaders,
+  padDaysToRange,
   padDaysToYear,
+  rollingRange,
 } from "../calendar";
 import type { ComponentCtx } from "../config";
 import { h, svg } from "../dom";
@@ -17,9 +20,13 @@ const HEATMAP_SKELETON_SWEEP_MS = 2860;
 export const isMobileHeatmap = (wrap: HTMLElement): boolean =>
   wrap.getBoundingClientRect().width < MOBILE_BREAKPOINT;
 
-const HEATMAP_DAY_LABEL_ROWS = [1, 3, 5];
-
 export type BindCellEvents = (rect: SVGElement, day: RenderableDay) => void;
+
+interface HeatmapRenderOptions {
+  readonly weekStart?: StreakrWeekStart;
+  readonly locale?: string;
+  readonly labels?: Pick<StreakrLabels, "contributions">;
+}
 
 interface HeatmapGeometry {
   labelsW: number;
@@ -40,7 +47,13 @@ type HeatmapCellBuilder = (
 ) => SVGElement;
 
 const buildHeatmapCell =
-  (bindCellEvents: BindCellEvents, totalCols: number, revealUntil?: Date): HeatmapCellBuilder =>
+  (
+    bindCellEvents: BindCellEvents,
+    totalCols: number,
+    locale: string,
+    labels?: Pick<StreakrLabels, "contributions">,
+    revealUntil?: Date,
+  ): HeatmapCellBuilder =>
   (day, ri, sq, colStep, ci) => {
     const reveal =
       revealUntil !== undefined && day !== null && day.date.getTime() <= revealUntil.getTime();
@@ -75,7 +88,10 @@ const buildHeatmapCell =
       rect.dataset.date = day.dateKey;
       rect.setAttribute("tabindex", "-1");
       rect.setAttribute("role", "img");
-      rect.setAttribute("aria-label", `${fmtDateLong(day.date)}, ${formatTotalLabel(day.total)}`);
+      rect.setAttribute(
+        "aria-label",
+        `${fmtDateLong(day.date, locale)}, ${formatTotalLabel(day.total, labels)}`,
+      );
       bindCellEvents(rect, day);
     }
     return rect;
@@ -126,6 +142,7 @@ const getHeatmapGeometry = (
 const appendHeatmapLabels = (
   svgEl: SVGElement,
   headers: { col: number; label: string }[],
+  weekdayLabels: { row: number; label: string }[],
   geometry: HeatmapGeometry,
 ): void => {
   const { labelsW, sq, colStep, fontSize } = geometry;
@@ -146,18 +163,18 @@ const appendHeatmapLabels = (
     );
   });
 
-  HEATMAP_DAY_LABEL_ROWS.forEach((d, i) => {
+  weekdayLabels.forEach(({ row, label }) => {
     svgEl.appendChild(
       svg(
         "text",
         {
           x: 0,
-          y: 24 + d * colStep + sq - 2,
+          y: 24 + row * colStep + sq - 2,
           fill: "var(--sk-text-subtle)",
           "font-size": Math.max(8.5, fontSize - 1),
           "font-family": "'Geist', sans-serif",
         },
-        DAY_LABELS[i],
+        label,
       ),
     );
   });
@@ -170,12 +187,16 @@ const createHeatmapSvg = (
     ariaLabel,
     containerW,
     wrap,
+    locale,
+    weekStart,
     buildCell,
   }: {
     className: string;
     ariaLabel: string;
     containerW: number;
     wrap?: HTMLElement;
+    locale: string;
+    weekStart: StreakrWeekStart;
     buildCell: HeatmapCellBuilder;
   },
 ): SVGElement => {
@@ -190,7 +211,12 @@ const createHeatmapSvg = (
     "aria-label": ariaLabel,
   });
 
-  appendHeatmapLabels(svgEl, monthHeaders(cols), geometry);
+  appendHeatmapLabels(
+    svgEl,
+    monthHeaders(cols, locale),
+    getWeekdayLabels(locale, weekStart),
+    geometry,
+  );
 
   const g = svg("g", { transform: `translate(${labelsW}, 18)` });
   cols.forEach((col, ci) => {
@@ -209,14 +235,19 @@ export const renderHeatmap = (
   bindCellEvents: BindCellEvents,
   selectedDate: Date,
   revealUntil?: Date,
+  options: HeatmapRenderOptions = {},
 ): void => {
-  const cols = gridFromDays(days);
+  const weekStart = options.weekStart ?? 0;
+  const locale = options.locale ?? "en-US";
+  const cols = gridFromDays(days, weekStart);
   const svgEl = createHeatmapSvg(cols, {
     className: "sk-heatmap-svg",
     ariaLabel,
     containerW,
     wrap,
-    buildCell: buildHeatmapCell(bindCellEvents, cols.length, revealUntil),
+    locale,
+    weekStart,
+    buildCell: buildHeatmapCell(bindCellEvents, cols.length, locale, options.labels, revealUntil),
   });
   bindHeatmapKeyboard(svgEl, selectedDate);
 
@@ -285,16 +316,21 @@ const buildSkeletonHeatmapCell =
     });
 
 export const renderSkeletonHeatmap = (ctx: ComponentCtx, containerW: number): SVGElement => {
-  const skeletonYear = ctx.state.year ?? ctx.cfg.today.getFullYear();
-  const skeletonDays = padDaysToYear([], skeletonYear).map((day): LeveledDay => ({
-    ...day,
-    level: 0,
-  }));
-  const cols = gridFromDays(skeletonDays);
+  const baseDays =
+    ctx.cfg.range === "rolling"
+      ? (() => {
+          const { start, end } = rollingRange(ctx.cfg.today, ctx.cfg.weekStart);
+          return padDaysToRange([], start, end);
+        })()
+      : padDaysToYear([], ctx.state.year ?? ctx.cfg.today.getFullYear());
+  const skeletonDays = baseDays.map((day): LeveledDay => ({ ...day, level: 0 }));
+  const cols = gridFromDays(skeletonDays, ctx.cfg.weekStart);
   return createHeatmapSvg(cols, {
     className: "sk-heatmap-svg sk-heatmap-svg--skeleton",
-    ariaLabel: "Loading contribution heatmap",
+    ariaLabel: ctx.cfg.labels.loadingHeatmap,
     containerW,
+    locale: ctx.cfg.locale,
+    weekStart: ctx.cfg.weekStart,
     buildCell: buildSkeletonHeatmapCell(cols.length),
   });
 };

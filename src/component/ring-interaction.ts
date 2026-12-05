@@ -33,6 +33,8 @@ export const bindRingEvents = (
   let suppressNextClick = false;
   let suppressResetTimer: ReturnType<typeof setTimeout> | null = null;
 
+  const startDate = days[0]?.date;
+
   const setHandRotation = (rotation: number): void => {
     handGroup.setAttribute(
       "transform",
@@ -42,8 +44,8 @@ export const bindRingEvents = (
 
   const selectDay = (day: LeveledDay, notify = true): void => {
     ctx.state.selectedDay = day.date;
-    updateRingCenter(centerEl, day);
-    setHandRotation(dayToHandRotation(day.date, days.length));
+    updateRingCenter(centerEl, day, ctx.cfg.locale, ctx.cfg.labels);
+    setHandRotation(dayToHandRotation(day.date, days.length, startDate));
     markSelectedDay(svgEl, day.dateKey);
     if (notify) notifyDaySelection(ctx, day);
   };
@@ -60,7 +62,7 @@ export const bindRingEvents = (
     return findDayByDateKey(days, dateAttr);
   };
 
-  setHandRotation(dayToHandRotation(ctx.state.selectedDay, days.length));
+  setHandRotation(dayToHandRotation(ctx.state.selectedDay, days.length, startDate));
 
   const clearSuppressResetTimer = (): void => {
     if (suppressResetTimer) {
