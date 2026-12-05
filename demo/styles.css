@@ -835,6 +835,10 @@ a:hover {
   align-items: center;
   justify-content: center;
 }
+.lv2-source-icon svg {
+  width: 16px;
+  height: 16px;
+}
 .lv2-source-name {
   font-size: 14px;
   font-weight: 500;
@@ -1097,6 +1101,7 @@ a:hover {
 
 .lv2-btn:focus-visible,
 .lv2-copy:focus-visible,
+.lv2-detail-clear:focus-visible,
 .lv2-tab:focus-visible,
 .lv2-seg-btn:focus-visible,
 .lv2-swatch:focus-visible,
@@ -1137,11 +1142,38 @@ a:hover {
   border-radius: 28px;
   background: color-mix(in oklab, var(--lv2-accent) 8%, #0c1011);
 }
+.lv2-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
 .lv2-detail-eyebrow {
-  margin: 0 0 14px;
+  margin: 0;
   font: 10px/1.5 "JetBrains Mono", monospace;
   letter-spacing: 0.1em;
   color: var(--lv2-accent);
+}
+.lv2-detail-clear {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    border-color 150ms ease,
+    background-color 150ms ease;
+}
+.lv2-detail-clear:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.06);
 }
 .lv2-detail-summary h3 { margin: 0; font-size: clamp(20px, 3vw, 28px); letter-spacing: -0.04em; }
 .lv2-detail-hint { margin: 12px 0 0; font-size: 13px; line-height: 1.7; color: var(--lv2-muted); max-width: 42ch; }

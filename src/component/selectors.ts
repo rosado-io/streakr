@@ -1,4 +1,4 @@
-import { padDaysToRange, padDaysToYear, yearToDateRange } from "./calendar";
+import { padDaysToRange, padDaysToYear, rollingRange, yearToDateRange } from "./calendar";
 import type { ComponentCtx, ResolvedConfig } from "./config";
 import { sourceCount } from "./config";
 import { computeStats, levelize, type StreakrStats } from "./metrics";
@@ -31,7 +31,17 @@ const activeDayTotal = (ctx: ComponentCtx, day: RenderableDay): number =>
 
 const getCurrentDays = (ctx: ComponentCtx): RenderableDay[] => {
   const { cfg, state } = ctx;
-  if (cfg.status !== "ready" || state.year == null) return [];
+  if (cfg.status !== "ready") return [];
+  if (cfg.range === "rolling") {
+    const { start, end } = rollingRange(cfg.today, cfg.weekStart);
+    return cfg.days
+      .filter((day) => day.date >= start && day.date <= end)
+      .map((day) => ({
+        ...day,
+        total: activeDayTotal(ctx, day),
+      }));
+  }
+  if (state.year == null) return [];
   const currentYearDays = cfg.days
     .filter((day) => day.date.getFullYear() === state.year)
     .map((day) => ({
@@ -44,11 +54,19 @@ const getCurrentDays = (ctx: ComponentCtx): RenderableDay[] => {
 };
 
 const getHeatmapDays = (ctx: ComponentCtx, days: RenderableDay[]): RenderableDay[] => {
+  if (ctx.cfg.range === "rolling") {
+    const { start, end } = rollingRange(ctx.cfg.today, ctx.cfg.weekStart);
+    return padDaysToRange(days, start, end);
+  }
   if (ctx.state.year == null) return days;
   return padDaysToYear(days, ctx.state.year);
 };
 
 const getStatsDays = (ctx: ComponentCtx, days: RenderableDay[]): RenderableDay[] => {
+  if (ctx.cfg.range === "rolling") {
+    const { start, end } = rollingRange(ctx.cfg.today, ctx.cfg.weekStart);
+    return padDaysToRange(days, start, end);
+  }
   if (ctx.state.year == null) return days;
   if (isCurrentYear(ctx)) {
     const { start, end } = yearToDateRange(ctx.cfg.today);
@@ -86,9 +104,9 @@ export const computeRenderFlags = (ctx: ComponentCtx): RenderFlags => {
   const days = getCurrentDays(ctx);
   const heatmapDays = getHeatmapDays(ctx, days);
   const statsDays = getStatsDays(ctx, days);
-  const stats = computeStats(statsDays);
+  const stats = computeStats(statsDays, { streakGraceToday: cfg.streakGraceToday });
   const yearTotal = statsDays.reduce((total, day) => total + day.total, 0);
-  const leveled = levelize(heatmapDays);
+  const leveled = levelize(heatmapDays, cfg.levels);
   const isLoading = cfg.status === "loading";
   const isError = cfg.status === "error";
   const isEmpty = cfg.status === "empty" || (cfg.status === "ready" && yearTotal === 0);

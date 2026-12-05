@@ -1,29 +1,18 @@
 import type { ComponentCtx } from "./config";
-import { h, trustedHtml } from "./dom";
-import { sourceIconHtml } from "./sources";
+import { h } from "./dom";
+import { sourceIconElement } from "./sources";
 import type { Tooltip } from "./tooltip";
 
 const renderSourceIcon = (source: ComponentCtx["cfg"]["sources"][number]): HTMLElement => {
-  const builtInIcon = sourceIconHtml(source);
-  const customIcon = source.icon?.();
-  if (customIcon && customIcon.namespaceURI !== "http://www.w3.org/2000/svg") {
-    throw new Error(`streakr: source "${source.key}" icon must return an SVG element`);
-  }
-
-  if (customIcon) {
-    customIcon.setAttribute("aria-hidden", "true");
-    customIcon.setAttribute("focusable", "false");
-  }
+  const iconEl = sourceIconElement(source);
 
   return h(
     "span",
     {
       class: "sk-source-icon",
-      html: !customIcon && builtInIcon ? trustedHtml(builtInIcon) : undefined,
-      style:
-        customIcon || builtInIcon ? undefined : { background: source.color, borderRadius: "50%" },
+      style: iconEl ? undefined : { background: source.color, borderRadius: "50%" },
     },
-    customIcon,
+    iconEl,
   );
 };
 

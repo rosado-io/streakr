@@ -1,29 +1,32 @@
+import type { StreakrLabels } from "../types";
+import { DEFAULT_LABELS } from "../types/labels";
 import { h, trustedHtml } from "./dom";
 
 export interface YearModalOptions {
   years: number[];
   currentYear: number | null;
+  labels?: Pick<StreakrLabels, "selectYear" | "close">;
   onSelect: (year: number) => void;
   onClose: () => void;
 }
 
-export const renderYearModal = (card: Element, options: YearModalOptions): void => {
-  const { years, currentYear, onSelect, onClose } = options;
-  const overlay = h("div", { class: "sk-modal-overlay", onclick: () => onClose() });
+export const renderYearModal = (card: Element, options: YearModalOptions): HTMLElement => {
+  const { years, currentYear, labels = DEFAULT_LABELS, onSelect, onClose } = options;
+  const overlay = h("div", { class: "sk-modal-overlay", onclick: () => onClose() }) as HTMLElement;
   const modal = h("div", {
     class: "sk-modal",
     role: "dialog",
     "aria-modal": true,
-    "aria-label": "Select year",
+    "aria-label": labels.selectYear,
     onclick: (e: Event) => e.stopPropagation(),
   });
   modal.appendChild(
     h("div", { class: "sk-modal-header" }, [
-      h("div", { class: "sk-modal-title", text: "Select year" }),
+      h("div", { class: "sk-modal-title", text: labels.selectYear }),
       h("button", {
         class: "sk-modal-close",
         "data-sk-focus": "modal-close",
-        "aria-label": "Close",
+        "aria-label": labels.close,
         onclick: () => onClose(),
         html: trustedHtml(
           '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 3 L11 11 M11 3 L3 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
@@ -44,8 +47,8 @@ export const renderYearModal = (card: Element, options: YearModalOptions): void 
             "data-sk-focus": `modal-year-${y}`,
             "aria-current": currentYear === y ? "true" : undefined,
             onclick: () => {
-              onSelect(y);
               onClose();
+              onSelect(y);
             },
           },
           [h("div", { class: "sk-modal-year-num", text: String(y) })],
@@ -74,4 +77,5 @@ export const renderYearModal = (card: Element, options: YearModalOptions): void 
 
   overlay.appendChild(modal);
   card.appendChild(overlay);
+  return overlay;
 };

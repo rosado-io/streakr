@@ -14,7 +14,11 @@ export interface ThemeController {
   cleanup: () => void;
 }
 
-export const createThemeController = (cfg: ResolvedConfig, root: HTMLElement): ThemeController => {
+export const createThemeController = (
+  cfg: ResolvedConfig,
+  root: HTMLElement,
+  onSystemThemeChange?: (theme: "dark" | "light") => void,
+): ThemeController => {
   let mediaQuery: MediaQueryList | null = null;
   let mediaQueryListener: ((e: MediaQueryListEvent) => void) | null = null;
 
@@ -39,7 +43,9 @@ export const createThemeController = (cfg: ResolvedConfig, root: HTMLElement): T
     if (cfg.theme === "system") {
       mediaQuery = matchMedia("(prefers-color-scheme: dark)");
       mediaQueryListener = (e: MediaQueryListEvent) => {
-        root.dataset.theme = e.matches ? "dark" : "light";
+        const next = e.matches ? "dark" : "light";
+        root.dataset.theme = next;
+        onSystemThemeChange?.(next);
       };
       mediaQuery.addEventListener("change", mediaQueryListener);
     }

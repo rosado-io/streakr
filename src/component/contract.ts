@@ -1,4 +1,12 @@
-import type { StreakrDay, StreakrSource, StreakrStatus, StreakrThemeMode } from "../types";
+import type {
+  StreakrDay,
+  StreakrLevels,
+  StreakrRange,
+  StreakrSource,
+  StreakrStatus,
+  StreakrThemeMode,
+  StreakrWeekStart,
+} from "../types";
 import type { RenderableDay } from "./types";
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -6,6 +14,7 @@ const SOURCE_KEY_PATTERN = /^[a-z0-9][a-z0-9._-]*$/i;
 const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i;
 const STATUSES = new Set<StreakrStatus>(["loading", "empty", "ready", "error"]);
 const THEMES = new Set<StreakrThemeMode>(["dark", "light", "system"]);
+const RANGES = new Set<StreakrRange>(["year", "rolling"]);
 
 function assertCount(count: unknown, label: string): asserts count is number {
   if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) {
@@ -81,8 +90,12 @@ export const normalizeSources = (sources: readonly unknown[]): StreakrSource[] =
     if (colorProbe.style.color.length === 0) {
       throw new Error(`streakr: source "${source.key}" has an invalid color`);
     }
-    if (source.icon !== undefined && typeof source.icon !== "function") {
-      throw new Error(`streakr: source "${source.key}" icon must be a function`);
+    if (
+      source.icon !== undefined &&
+      typeof source.icon !== "string" &&
+      typeof source.icon !== "function"
+    ) {
+      throw new Error(`streakr: source "${source.key}" icon must be a string or function`);
     }
     keys.add(source.key);
     return { ...source } as StreakrSource;
@@ -182,6 +195,75 @@ export const validateAccent = (accent: string): string => {
     throw new Error("streakr: `accent` must be a six-digit hex color");
   }
   return accent;
+};
+
+export const validateRange = (range: StreakrRange): StreakrRange => {
+  if (!RANGES.has(range)) {
+    throw new Error(`streakr: invalid range "${range}"`);
+  }
+  return range;
+};
+
+export const validateWeekStart = (weekStart: unknown): StreakrWeekStart => {
+  if (weekStart !== 0 && weekStart !== 1) {
+    throw new Error(`streakr: invalid weekStart "${String(weekStart)}"`);
+  }
+  return weekStart;
+};
+
+export const validateLevels = (levels: unknown): StreakrLevels => {
+  if (levels === "quantile" || levels === "linear" || typeof levels === "function") {
+    return levels as StreakrLevels;
+  }
+  if (
+    Array.isArray(levels) &&
+    levels.length === 3 &&
+    levels.every((n): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0)
+  ) {
+    const [a, b, c] = levels as [number, number, number];
+    if (a <= b && b <= c) {
+      return [a, b, c] as const;
+    }
+  }
+  throw new Error(
+    'streakr: `levels` must be "quantile", "linear", a 3-number ascending tuple, or a function',
+  );
+};
+
+export const validateTitle = (title: string | null): string | null => {
+  if (title !== null && typeof title !== "string") {
+    throw new TypeError("streakr: `title` must be a string or null");
+  }
+  return title;
+};
+
+export const validateLocale = (locale: string): string => {
+  if (typeof locale !== "string" || locale.trim().length === 0) {
+    throw new Error("streakr: `locale` must be a non-empty string");
+  }
+  Intl.getCanonicalLocales(locale);
+  return locale;
+};
+
+export const validateSelectedDate = (selectedDate: string | null): string | null => {
+  if (selectedDate === null) return null;
+  if (typeof selectedDate !== "string") {
+    throw new TypeError("streakr: `selectedDate` must be a YYYY-MM-DD string or null");
+  }
+  parseDateKey(selectedDate, "selectedDate");
+  return selectedDate;
+};
+
+export const validateTooltipContainer = (container: unknown): HTMLElement | null => {
+  if (container === undefined) return null;
+  if (
+    !container ||
+    typeof container !== "object" ||
+    typeof (container as HTMLElement).appendChild !== "function"
+  ) {
+    throw new TypeError("streakr: `tooltipContainer` must be an HTMLElement");
+  }
+  return container as HTMLElement;
 };
 
 export const validateSourceState = (

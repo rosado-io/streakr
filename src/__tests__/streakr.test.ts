@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStreakr as createComponent } from "../component/streakr";
-import { sourceIconHtml } from "../component/sources";
+import { sourceIconElement } from "../component/sources";
+import { antigravity as antigravityPreset, github as githubPreset } from "../presets";
 import type { StreakrDay, StreakrInstance, StreakrOptions, StreakrSource } from "../types";
 import streakrCss from "../component/streakr.css?raw";
 
@@ -108,9 +109,9 @@ describe("createStreakr", () => {
       expect(target.querySelector(".sk-root .sk-header")).toBeTruthy();
     });
 
-    it("appends a tooltip element inside the root", () => {
+    it("mounts a tooltip element in the document", () => {
       instance = createStreakr({ target, years, days });
-      expect(target.querySelector(".sk-root > .sk-tooltip")).toBeTruthy();
+      expect(document.querySelector(".sk-tooltip")).toBeTruthy();
     });
 
     it("applies the theme dataset attribute", () => {
@@ -499,10 +500,7 @@ describe("createStreakr", () => {
     it("gives built-in icons with internal defs unique ids across instances", () => {
       const secondTarget = document.createElement("div");
       document.body.appendChild(secondTarget);
-      const chipSources = [
-        { key: "github", name: "GitHub", color: "#39d353" },
-        { key: "antigravity", name: "Antigravity", color: "#3487ff" },
-      ];
+      const chipSources = [githubPreset, antigravityPreset];
       const chipDays = [
         { date: dateKey(new Date(2026, 0, 5)), count: 4, sources: { github: 2, antigravity: 2 } },
       ];
@@ -545,8 +543,8 @@ describe("createStreakr", () => {
       }
     });
 
-    it("returns no built-in icon html for unknown source keys", () => {
-      expect(sourceIconHtml({ key: "custom", name: "Custom", color: "#ffffff" })).toBeNull();
+    it("returns no icon element when icon is omitted", () => {
+      expect(sourceIconElement({ key: "custom", name: "Custom", color: "#ffffff" })).toBeNull();
     });
   });
 
@@ -943,7 +941,7 @@ describe("createStreakr", () => {
       const cells = target.querySelectorAll<SVGRectElement>("rect.sk-heatmap-cell");
       const cell = cells[3]!;
       cell.dispatchEvent(new MouseEvent("mouseenter", { clientX: 50, clientY: 50 }));
-      const tooltip = target.querySelector(".sk-tooltip");
+      const tooltip = document.querySelector(".sk-tooltip");
       expect(tooltip?.classList.contains("visible")).toBe(true);
     });
 
@@ -953,7 +951,7 @@ describe("createStreakr", () => {
       expect(cell).toBeTruthy();
       cell?.dispatchEvent(new MouseEvent("mouseenter", { clientX: 50, clientY: 50 }));
       cell?.dispatchEvent(new MouseEvent("mouseleave"));
-      const tooltip = target.querySelector(".sk-tooltip");
+      const tooltip = document.querySelector(".sk-tooltip");
       expect(tooltip?.classList.contains("visible")).toBe(false);
     });
 
@@ -962,7 +960,7 @@ describe("createStreakr", () => {
       const cell = target.querySelector<SVGRectElement>("rect.sk-heatmap-cell");
       expect(cell).toBeTruthy();
       cell?.dispatchEvent(new MouseEvent("mouseenter", { clientX: 10, clientY: 10 }));
-      const tooltip = target.querySelector(".sk-tooltip");
+      const tooltip = document.querySelector(".sk-tooltip");
       expect(tooltip?.classList.contains("visible")).toBe(true);
       instance.setYear(years[0]!);
       expect(tooltip?.classList.contains("visible")).toBe(false);
@@ -993,7 +991,7 @@ describe("createStreakr", () => {
       expect(cell).toBeTruthy();
       cell?.dispatchEvent(new MouseEvent("mouseenter", { clientX: 10, clientY: 10 }));
 
-      const tooltip = target.querySelector(".sk-tooltip");
+      const tooltip = document.querySelector(".sk-tooltip");
       expect(tooltip?.textContent).toContain("2 contributions");
       expect(tooltip?.textContent).toContain("GitHub");
       expect(tooltip?.textContent).not.toContain("GitLab");
@@ -1004,7 +1002,7 @@ describe("createStreakr", () => {
       const cell = target.querySelector<SVGRectElement>("rect.sk-heatmap-cell");
       expect(cell).toBeTruthy();
       cell?.dispatchEvent(new MouseEvent("mouseenter", { clientX: 10, clientY: 10 }));
-      const tooltip = target.querySelector<HTMLElement>(".sk-tooltip");
+      const tooltip = document.querySelector<HTMLElement>(".sk-tooltip");
       expect(tooltip?.style.left).toBe("24px");
 
       cell?.dispatchEvent(new MouseEvent("mousemove", { clientX: 100, clientY: 200 }));
@@ -1018,7 +1016,7 @@ describe("createStreakr", () => {
       expect(cell).toBeTruthy();
       cell?.dispatchEvent(new MouseEvent("mouseenter", { clientX: 99999, clientY: 99999 }));
 
-      const tooltip = target.querySelector<HTMLElement>(".sk-tooltip");
+      const tooltip = document.querySelector<HTMLElement>(".sk-tooltip");
       expect(tooltip).toBeTruthy();
       if (!tooltip) return;
       const maxLeft = window.innerWidth - tooltip.offsetWidth - 8;
@@ -1033,7 +1031,7 @@ describe("createStreakr", () => {
       expect(chip).toBeTruthy();
       chip?.dispatchEvent(new MouseEvent("mouseenter", { clientX: 20, clientY: 20 }));
 
-      const tooltip = target.querySelector<HTMLElement>(".sk-tooltip");
+      const tooltip = document.querySelector<HTMLElement>(".sk-tooltip");
       expect(tooltip?.classList.contains("visible")).toBe(true);
       expect(tooltip?.textContent).toBe("GitHub");
 
@@ -1044,7 +1042,7 @@ describe("createStreakr", () => {
     it("links the cell to the tooltip via aria-describedby while focused", () => {
       instance = createStreakr({ target, years, days });
       const cell = target.querySelector<SVGRectElement>("rect.sk-heatmap-cell");
-      const tooltip = target.querySelector<HTMLElement>(".sk-tooltip");
+      const tooltip = document.querySelector<HTMLElement>(".sk-tooltip");
       expect(cell).toBeTruthy();
       expect(tooltip?.id).not.toBe("");
 
@@ -1283,7 +1281,7 @@ describe("createStreakr", () => {
       instance.destroy();
       instance = null;
       expect(target.querySelector(".sk-root")).toBeNull();
-      expect(target.querySelector(".sk-tooltip")).toBeNull();
+      expect(document.querySelector(".sk-tooltip")).toBeNull();
     });
 
     it("destroy() removes the keydown listener (modal Escape no-op afterwards)", () => {
@@ -2186,7 +2184,7 @@ describe("createStreakr", () => {
 
     it("tooltip has role=tooltip and aria-live=polite", () => {
       instance = createStreakr({ target, years, days });
-      const tooltip = target.querySelector(".sk-tooltip");
+      const tooltip = document.querySelector(".sk-tooltip");
       expect(tooltip?.getAttribute("role")).toBe("tooltip");
       expect(tooltip?.getAttribute("aria-live")).toBe("polite");
     });

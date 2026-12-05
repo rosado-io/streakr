@@ -1,11 +1,17 @@
 import type {
   StreakrDay,
+  StreakrLabels,
+  StreakrLevels,
+  StreakrMode,
   StreakrOptions,
+  StreakrRange,
   StreakrSource,
   StreakrSourceState,
   StreakrStatus,
   StreakrThemeMode,
+  StreakrWeekStart,
 } from "../types";
+import { resolveLabels } from "../types/labels";
 import {
   currentDateKey,
   normalizeDays,
@@ -14,9 +20,16 @@ import {
   parseDateKey,
   validateAccent,
   validateBoolean,
+  validateLevels,
+  validateLocale,
+  validateRange,
+  validateSelectedDate,
   validateSelectedYear,
   validateStatus,
   validateTheme,
+  validateTitle,
+  validateTooltipContainer,
+  validateWeekStart,
 } from "./contract";
 import { DEFAULT_SOURCES, enabledSourceState } from "./sources";
 import type { RenderableDay } from "./types";
@@ -26,6 +39,8 @@ export interface InternalState {
   sources: Record<string, boolean>;
   yearModalOpen: boolean;
   selectedDay: Date;
+  selectedDate: string | null;
+  mode: StreakrMode;
 }
 
 export interface ResolvedConfig {
@@ -35,6 +50,17 @@ export interface ResolvedConfig {
   tintHeatmap: boolean;
   showSources: boolean;
   showStats: boolean;
+  title: string | null;
+  showBrand: boolean;
+  showHeader: boolean;
+  locale: string;
+  labels: StreakrLabels;
+  range: StreakrRange;
+  weekStart: StreakrWeekStart;
+  levels: StreakrLevels;
+  streakGraceToday: boolean;
+  selectedDate: string | null | undefined;
+  tooltipContainer: HTMLElement | null;
   status: StreakrStatus;
   errorMessage: string;
   years: number[];
@@ -76,6 +102,9 @@ export const resolveConfig = (options: StreakrOptions): ResolvedConfig => {
   const years = normalizeYears(assertArray(opts.years, "years") as number[]);
   const year = validateSelectedYear(opts.year, years);
   const todayKey = opts.today ?? currentDateKey();
+  const labels = resolveLabels(opts.labels);
+  const selectedDate =
+    opts.selectedDate === undefined ? undefined : validateSelectedDate(opts.selectedDate);
 
   return {
     target: assertTarget(opts.target),
@@ -84,8 +113,19 @@ export const resolveConfig = (options: StreakrOptions): ResolvedConfig => {
     tintHeatmap: validateBoolean(opts.tintHeatmap ?? true, "tintHeatmap"),
     showSources: validateBoolean(opts.showSources ?? true, "showSources"),
     showStats: validateBoolean(opts.showStats ?? true, "showStats"),
+    title: validateTitle(opts.title === undefined ? "streakr" : opts.title),
+    showBrand: validateBoolean(opts.showBrand ?? true, "showBrand"),
+    showHeader: validateBoolean(opts.showHeader ?? true, "showHeader"),
+    locale: validateLocale(opts.locale ?? "en-US"),
+    labels,
+    range: validateRange(opts.range ?? "year"),
+    weekStart: validateWeekStart(opts.weekStart ?? 0),
+    levels: validateLevels(opts.levels ?? "quantile"),
+    streakGraceToday: validateBoolean(opts.streakGraceToday ?? true, "streakGraceToday"),
+    selectedDate,
+    tooltipContainer: validateTooltipContainer(opts.tooltipContainer),
     status: validateStatus(opts.status ?? "ready"),
-    errorMessage: opts.errorMessage ?? "Contribution data is unavailable.",
+    errorMessage: opts.errorMessage ?? labels.errorFallback,
     years,
     year,
     today: parseDateKey(todayKey, "today"),
@@ -102,5 +142,7 @@ export const createInitialState = (cfg: ResolvedConfig): InternalState => ({
   year: cfg.year,
   sources: enabledSourceState(cfg.sources),
   yearModalOpen: false,
-  selectedDay: cfg.today,
+  selectedDay: cfg.selectedDate ? parseDateKey(cfg.selectedDate, "selectedDate") : cfg.today,
+  selectedDate: cfg.selectedDate ?? null,
+  mode: "heatmap",
 });

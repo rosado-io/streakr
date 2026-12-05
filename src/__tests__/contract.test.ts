@@ -142,12 +142,12 @@ describe("presentation contract", () => {
       createStreakr(
         options({
           sources: [
-            { key: "work", name: "Work", color: "#123456", icon: "svg" },
+            { key: "work", name: "Work", color: "#123456", icon: 123 },
           ] as unknown as NonNullable<StreakrOptions["sources"]>,
           days: [],
         }),
       ),
-    ).toThrow(/icon must be a function/);
+    ).toThrow(/icon must be a string or function/);
   });
 
   it("rejects invalid years and a selected year outside the list", () => {

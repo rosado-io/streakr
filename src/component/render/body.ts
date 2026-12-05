@@ -1,3 +1,4 @@
+import { fmtNumber } from "../calendar";
 import type { ComponentCtx } from "../config";
 import { h, trustedHtml } from "../dom";
 import type { StreakrStats } from "../metrics";
@@ -36,6 +37,9 @@ export interface BodyRendererDeps {
 export const createBodyRenderer = (ctx: ComponentCtx, deps: BodyRendererDeps): BodyRenderer => {
   const { tooltip, ring, onEnableAll, setCurrentDraw } = deps;
 
+  const isRolling = (): boolean => ctx.cfg.range === "rolling";
+  const showCurrentStreak = (): boolean => isRolling() || isCurrentYear(ctx);
+
   const createReadyBodyShell = (): {
     body: ReadyBody;
     heatmapWrap: HTMLElement;
@@ -49,11 +53,11 @@ export const createBodyRenderer = (ctx: ComponentCtx, deps: BodyRendererDeps): B
     heatmapWrap.appendChild(heatmapInner);
     heatmapWrap.appendChild(
       h("div", { class: "sk-legend" }, [
-        h("span", { text: "Less" }),
+        h("span", { text: ctx.cfg.labels.less }),
         ...[0, 1, 2, 3, 4].map((i) =>
           h("span", { class: "sk-legend-sq", style: { background: `var(--sk-heat-${i})` } }),
         ),
-        h("span", { text: "More" }),
+        h("span", { text: ctx.cfg.labels.more }),
       ]),
     );
     body.appendChild(heatmapWrap);
@@ -64,7 +68,7 @@ export const createBodyRenderer = (ctx: ComponentCtx, deps: BodyRendererDeps): B
   const renderLoadingBody = (): HTMLElement => {
     const { body, heatmapWrap, heatmapInner } = createReadyBodyShell();
     body.setAttribute("role", "status");
-    body.setAttribute("aria-label", "Loading activity");
+    body.setAttribute("aria-label", ctx.cfg.labels.loadingActivity);
 
     const draw = () => {
       const isMobile = isMobileHeatmap(heatmapWrap);
@@ -86,15 +90,16 @@ export const createBodyRenderer = (ctx: ComponentCtx, deps: BodyRendererDeps): B
     body.__skObserveTarget = heatmapWrap;
 
     if (ctx.cfg.showStats) {
-      const contextualStat = isCurrentYear(ctx)
-        ? loadingStatCard("Current Streak", " days", 2)
-        : loadingStatCard("Active Rate", "%", 2);
+      const daysSuffix = ` ${ctx.cfg.labels.daysUnit}`;
+      const contextualStat = showCurrentStreak()
+        ? loadingStatCard(ctx.cfg.labels.currentStreak, daysSuffix, 2)
+        : loadingStatCard(ctx.cfg.labels.activeRate, "%", 2);
       body.appendChild(
         h("div", { class: "sk-stats" }, [
-          loadingStatCard("Total Contributions", undefined, 3),
-          loadingStatCard("Best Streak", " days", 2),
+          loadingStatCard(ctx.cfg.labels.totalContributions, undefined, 3),
+          loadingStatCard(ctx.cfg.labels.bestStreak, daysSuffix, 2),
           contextualStat,
-          loadingStatCard("Active Days", undefined, 2),
+          loadingStatCard(ctx.cfg.labels.activeDays, undefined, 2),
         ]),
       );
     }
@@ -106,11 +111,19 @@ export const createBodyRenderer = (ctx: ComponentCtx, deps: BodyRendererDeps): B
     h("button", {
       class: "sk-year-tab",
       onclick: () => onEnableAll(),
-      text: "Enable all",
+      text: ctx.cfg.labels.enableAll,
     });
 
-  const renderEmpty = (canEnableAll = false): HTMLElement =>
-    h("div", { class: "sk-empty", role: "status" }, [
+  const renderEmpty = (canEnableAll = false): HTMLElement => {
+    let period: string;
+    if (isRolling()) {
+      period = ctx.cfg.labels.last12Months;
+    } else if (isCurrentYear(ctx)) {
+      period = `the ${ctx.cfg.labels.yearToDate.toLowerCase()}`;
+    } else {
+      period = String(ctx.state.year ?? "");
+    }
+    return h("div", { class: "sk-empty", role: "status" }, [
       h("div", {
         class: "sk-empty-icon",
         html: trustedHtml(
@@ -121,23 +134,22 @@ export const createBodyRenderer = (ctx: ComponentCtx, deps: BodyRendererDeps): B
       }),
       h("div", {
         class: "sk-empty-title",
-        text:
-          "No contributions in " +
-          (isCurrentYear(ctx) ? "the year to date" : String(ctx.state.year ?? "")),
+        text: ctx.cfg.labels.emptyTitle(period),
       }),
       h("div", {
         class: "sk-empty-sub",
-        text: "Activity will appear here when data is available for the selected year.",
+        text: ctx.cfg.labels.emptySubtitle,
       }),
       canEnableAll ? renderEnableAllButton() : null,
     ]);
+  };
 
   const renderNoSources = (): HTMLElement =>
     h("div", { class: "sk-noprov" }, [
       h("span", { class: "sk-noprov-dot" }),
       h("div", {
         style: { flex: "1" },
-        text: "All sources are disabled — toggle one above to see activity.",
+        text: ctx.cfg.labels.noSources,
       }),
       renderEnableAllButton(),
     ]);
@@ -146,7 +158,7 @@ export const createBodyRenderer = (ctx: ComponentCtx, deps: BodyRendererDeps): B
     h("div", { class: "sk-empty sk-error", role: "alert" }, [
       h("div", {
         class: "sk-empty-title",
-        text: "Unable to display activity",
+        text: ctx.cfg.labels.errorTitle,
       }),
       h("div", {
         class: "sk-empty-sub",
@@ -169,9 +181,15 @@ export const createBodyRenderer = (ctx: ComponentCtx, deps: BodyRendererDeps): B
           ring.renderRing(heatmapInner, leveled);
         } else {
           const w = heatmapWrap.clientWidth - 32;
-          const ariaLabel = isCurrentYear(ctx)
-            ? `Contribution heatmap for ${ctx.state.year ?? "selected year"} year to date`
-            : `Contribution heatmap for ${ctx.state.year ?? "selected year"}`;
+          let period: string;
+          if (isRolling()) {
+            period = ctx.cfg.labels.last12Months;
+          } else if (isCurrentYear(ctx)) {
+            period = `${ctx.state.year ?? "selected year"} ${ctx.cfg.labels.yearToDate.toLowerCase()}`;
+          } else {
+            period = String(ctx.state.year ?? "selected year");
+          }
+          const ariaLabel = ctx.cfg.labels.heatmapAria(period);
           renderHeatmap(
             heatmapInner,
             leveled,
@@ -179,7 +197,7 @@ export const createBodyRenderer = (ctx: ComponentCtx, deps: BodyRendererDeps): B
             ariaLabel,
             (cell, day) => {
               tooltip.bindCellEvents(cell, day);
-              const future = isCurrentYear(ctx) && day.date > ctx.cfg.today;
+              const future = !isRolling() && isCurrentYear(ctx) && day.date > ctx.cfg.today;
               cell.setAttribute("role", "button");
               cell.setAttribute(
                 "aria-pressed",
@@ -192,6 +210,11 @@ export const createBodyRenderer = (ctx: ComponentCtx, deps: BodyRendererDeps): B
             },
             ctx.state.selectedDay,
             pendingReveal ? ctx.cfg.today : undefined,
+            {
+              weekStart: ctx.cfg.weekStart,
+              locale: ctx.cfg.locale,
+              labels: ctx.cfg.labels,
+            },
           );
         }
         pendingReveal = false;
@@ -204,15 +227,24 @@ export const createBodyRenderer = (ctx: ComponentCtx, deps: BodyRendererDeps): B
     body.__skObserveTarget = heatmapWrap;
 
     if (ctx.cfg.showStats) {
-      const contextualStat = isCurrentYear(ctx)
-        ? statCard("Current Streak", stats.current, " days")
-        : statCard("Active Rate", formatActiveRate(stats.active, ctx.state.year), "%");
+      const daysSuffix = ` ${ctx.cfg.labels.daysUnit}`;
+      const contextualStat = showCurrentStreak()
+        ? statCard(
+            ctx.cfg.labels.currentStreak,
+            fmtNumber(stats.current, ctx.cfg.locale),
+            daysSuffix,
+          )
+        : statCard(
+            ctx.cfg.labels.activeRate,
+            formatActiveRate(stats.active, ctx.state.year, ctx.cfg.locale),
+            "%",
+          );
       body.appendChild(
         h("div", { class: "sk-stats" }, [
-          statCard("Total Contributions", stats.total.toLocaleString()),
-          statCard("Best Streak", stats.best, " days"),
+          statCard(ctx.cfg.labels.totalContributions, fmtNumber(stats.total, ctx.cfg.locale)),
+          statCard(ctx.cfg.labels.bestStreak, fmtNumber(stats.best, ctx.cfg.locale), daysSuffix),
           contextualStat,
-          statCard("Active Days", stats.active.toLocaleString()),
+          statCard(ctx.cfg.labels.activeDays, fmtNumber(stats.active, ctx.cfg.locale)),
         ]),
       );
     }

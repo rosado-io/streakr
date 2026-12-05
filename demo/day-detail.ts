@@ -1,22 +1,43 @@
 import type { StreakrDay, StreakrSource } from "../src/index";
 
+export interface DayDetailOptions {
+  locale?: string;
+  onClear?: () => void;
+}
+
 /** The application owns this panel; Streakr only supplies the selection. */
-export function renderDayDetail(day: StreakrDay | null, sources: readonly StreakrSource[]): void {
+export function renderDayDetail(
+  day: StreakrDay | null,
+  sources: readonly StreakrSource[],
+  options: DayDetailOptions = {},
+): void {
   const host = document.getElementById("day-detail");
   if (!host) return;
+  const locale = options.locale ?? "en-US";
   const heading = document.createElement("h3");
   heading.id = "day-detail-title";
   heading.textContent = day
-    ? new Intl.DateTimeFormat("en", { dateStyle: "long", timeZone: "UTC" }).format(
+    ? new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" }).format(
         new Date(`${day.date}T00:00:00Z`),
       )
     : "Every day has a story.";
+  const header = document.createElement("div");
+  header.className = "lv2-detail-header";
   const label = document.createElement("p");
   label.className = "lv2-detail-eyebrow";
   label.textContent = "DAY EXPLORER · SAMPLE ACTIVITY";
+  header.append(label);
+  if (day && options.onClear) {
+    const clearBtn = document.createElement("button");
+    clearBtn.type = "button";
+    clearBtn.className = "lv2-detail-clear";
+    clearBtn.textContent = "Clear";
+    clearBtn.addEventListener("click", options.onClear);
+    header.append(clearBtn);
+  }
   const summary = document.createElement("div");
   summary.className = "lv2-detail-summary";
-  summary.append(label, heading);
+  summary.append(header, heading);
   const hint = document.createElement("p");
   hint.className = "lv2-detail-hint";
   hint.textContent = day
@@ -29,7 +50,7 @@ export function renderDayDetail(day: StreakrDay | null, sources: readonly Streak
     const total = document.createElement("p");
     total.className = "lv2-detail-total";
     const count = document.createElement("strong");
-    count.textContent = day.count.toLocaleString("en");
+    count.textContent = day.count.toLocaleString(locale);
     total.append(
       count,
       document.createTextNode(day.count === 1 ? " contribution" : " contributions"),
@@ -44,7 +65,7 @@ export function renderDayDetail(day: StreakrDay | null, sources: readonly Streak
       const name = document.createElement("span");
       name.textContent = source.name;
       const value = document.createElement("span");
-      value.textContent = String(count);
+      value.textContent = count.toLocaleString(locale);
       row.append(name, value);
       list.append(row);
     });

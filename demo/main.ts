@@ -3,14 +3,17 @@
 import "./fonts.css";
 import "./styles.css";
 import {
-  AGENT_SOURCES,
   createStreakr,
+  type StreakrDay,
   type StreakrInstance,
+  type StreakrRange,
   type StreakrSource,
   type StreakrStatus,
   type StreakrTheme,
   type StreakrUpdate,
+  type StreakrWeekStart,
 } from "../src/index";
+import { AGENT_SOURCES, github, gitlab } from "../src/presets";
 import { renderDayDetail } from "./day-detail";
 import { StreakrSampleData } from "./sample-data";
 import {
@@ -31,10 +34,7 @@ const ACCENT_PRESETS: { label: string; value: string }[] = [
   { label: "Pink", value: "#ff5d9e" },
 ];
 
-const DEMO_SOURCES: StreakrSource[] = [
-  { key: "github", name: "GitHub", color: "#39d353" },
-  { key: "gitlab", name: "GitLab", color: "#fc6d26" },
-];
+const DEMO_SOURCES: StreakrSource[] = [github, gitlab];
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Landing root not found");
@@ -52,6 +52,9 @@ interface DemoState {
   showStats: boolean;
   showAgents: boolean;
   componentStatus: StreakrStatus;
+  range: StreakrRange;
+  weekStart: StreakrWeekStart;
+  locale: "en-US" | "es-MX";
   year: number;
 }
 
@@ -62,8 +65,13 @@ const state: DemoState = {
   showStats: true,
   showAgents: true,
   componentStatus: "ready",
+  range: "year",
+  weekStart: 0,
+  locale: "en-US",
   year: 2026,
 };
+
+let selectedDay: StreakrDay | null = null;
 
 function activeSources(): StreakrSource[] {
   return state.showAgents ? [...DEMO_SOURCES, ...AGENT_SOURCES] : DEMO_SOURCES;
@@ -93,6 +101,19 @@ function registerSlot(id: string): void {
 registerSlot("slot-desktop");
 registerSlot("slot-mobile");
 
+function clearDaySelection(): void {
+  selectedDay = null;
+  slots.forEach((slot) => {
+    slot.instance?.clearSelection();
+  });
+  renderDayDetail(null, activeSources(), { locale: state.locale, onClear: clearDaySelection });
+}
+
+function showDayDetail(day: StreakrDay | null): void {
+  selectedDay = day;
+  renderDayDetail(day, activeSources(), { locale: state.locale, onClear: clearDaySelection });
+}
+
 function mountAll(): void {
   slots.forEach((slot) => {
     slot.instance?.destroy();
@@ -105,15 +126,18 @@ function mountAll(): void {
       showSources: state.showSources,
       showStats: state.showStats,
       status: state.componentStatus,
+      range: state.range,
+      weekStart: state.weekStart,
+      locale: state.locale,
       sources: activeSources(),
       years: StreakrSampleData.availableYears,
       year: state.year,
       today: StreakrSampleData.today,
       days: activeDays(),
-      onDaySelect: (day) => renderDayDetail(day, activeSources()),
-      onSourceToggle: () => renderDayDetail(null, activeSources()),
+      onDaySelect: (day) => showDayDetail(day),
+      onSourceToggle: () => showDayDetail(null),
       onYearChange: (year) => {
-        renderDayDetail(null, activeSources());
+        showDayDetail(null);
         state.year = year;
         syncThemedContainers();
         renderLiveCode();
@@ -127,8 +151,15 @@ function mountAll(): void {
 }
 
 function updateAll(patch: StreakrUpdate): void {
-  if (patch.days !== undefined || patch.sources !== undefined || patch.status !== undefined) {
-    renderDayDetail(null, activeSources());
+  if (
+    patch.days !== undefined ||
+    patch.sources !== undefined ||
+    patch.status !== undefined ||
+    patch.range !== undefined
+  ) {
+    showDayDetail(null);
+  } else if (patch.locale !== undefined) {
+    showDayDetail(selectedDay);
   }
   if (slots.some((slot) => !slot.instance)) {
     mountAll();
@@ -172,7 +203,9 @@ function syncThemedContainers(): void {
   const shell = document.querySelector<HTMLElement>(".lv2");
   if (shell) shell.style.setProperty("--lv2-accent", state.accent);
   const badge = document.querySelector<HTMLElement>("[data-device-badge]");
-  if (badge) badge.textContent = `${state.year} · ring`;
+  if (badge) {
+    badge.textContent = state.range === "rolling" ? "12m · ring" : `${state.year} · ring`;
+  }
   syncFavicon();
 }
 
@@ -310,11 +343,71 @@ function renderControls(): void {
 
   host.appendChild(
     controlGroup(
+      "Range",
+      segmented(
+        [
+          { label: "Year", value: "year" },
+          { label: "Rolling", value: "rolling" },
+        ],
+        state.range,
+        (value) => {
+          state.range = value;
+          updateAll({ range: state.range });
+          renderControls();
+          renderLiveCode();
+        },
+      ),
+    ),
+  );
+
+  host.appendChild(
+    controlGroup(
+      "Week start",
+      segmented(
+        [
+          { label: "Sun", value: "0" },
+          { label: "Mon", value: "1" },
+        ],
+        String(state.weekStart) as "0" | "1",
+        (value) => {
+          state.weekStart = value === "1" ? 1 : 0;
+          updateAll({ weekStart: state.weekStart });
+          renderControls();
+          renderLiveCode();
+        },
+      ),
+    ),
+  );
+
+  host.appendChild(
+    controlGroup(
+      "Locale",
+      segmented(
+        [
+          { label: "en-US", value: "en-US" },
+          { label: "es-MX", value: "es-MX" },
+        ],
+        state.locale,
+        (value) => {
+          state.locale = value;
+          updateAll({ locale: state.locale });
+          renderControls();
+          renderLiveCode();
+        },
+        true,
+      ),
+    ),
+  );
+
+  host.appendChild(
+    controlGroup(
       "Component state",
       segmented(
         [
           { label: "ready", value: "ready" },
           { label: "loading", value: "loading" },
+          { label: "empty", value: "empty" },
+          { label: "error", value: "error" },
         ],
         state.componentStatus,
         (value) => {
@@ -330,14 +423,14 @@ function renderControls(): void {
 }
 
 function liveSource(): string {
-  const sourceImport = state.showAgents
-    ? "createStreakr, DEFAULT_SOURCES, AGENT_SOURCES"
-    : "createStreakr, DEFAULT_SOURCES";
+  const presetImports = state.showAgents ? "DEFAULT_SOURCES, AGENT_SOURCES" : "DEFAULT_SOURCES";
   const sourceLine = state.showAgents
     ? "  sources: [...DEFAULT_SOURCES, ...AGENT_SOURCES],"
     : "  sources: DEFAULT_SOURCES,";
+  const yearLine = state.range === "year" ? [`  year: ${String(state.year)},`] : [];
   return [
-    `import { ${sourceImport} } from '@rosado-io/streakr'`,
+    "import { createStreakr } from '@rosado-io/streakr'",
+    `import { ${presetImports} } from '@rosado-io/streakr/presets'`,
     "import '@rosado-io/streakr/styles.css'",
     "",
     "createStreakr({",
@@ -347,10 +440,13 @@ function liveSource(): string {
     "  tintHeatmap: true,",
     `  showSources: ${String(state.showSources)},`,
     `  showStats: ${String(state.showStats)},`,
+    `  range: '${state.range}',`,
+    `  weekStart: ${String(state.weekStart)},`,
+    `  locale: '${state.locale}',`,
     `  status: '${state.componentStatus}',`,
     sourceLine,
     `  years: [${StreakrSampleData.availableYears.join(", ")}],`,
-    `  year: ${String(state.year)},`,
+    ...yearLine,
     "  days: activity,",
     "  onDaySelect(day) {",
     "    // Use day.date to load your own activity details.",
@@ -436,7 +532,7 @@ function loadStars(): void {
 }
 
 mountAll();
-renderDayDetail(null, activeSources());
+showDayDetail(null);
 renderControls();
 renderLiveCode();
 renderCodeTabs("install", INSTALL_SNIPPETS);
