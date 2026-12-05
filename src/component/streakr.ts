@@ -99,10 +99,10 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
     const days = computeRenderFlags(ctx).leveled;
     const found = days.find((d) => d.dateKey === date);
     if (!found) return;
-    updateRingCenter(centerEl, found);
+    updateRingCenter(centerEl, found, cfg.locale, cfg.labels);
     handGroup.setAttribute(
       "transform",
-      `rotate(${(dayToHandRotation(found.date, days.length) * 180) / Math.PI}, ${RING_CX}, ${RING_CY})`,
+      `rotate(${(dayToHandRotation(found.date, days.length, days[0]?.date) * 180) / Math.PI}, ${RING_CX}, ${RING_CY})`,
     );
   };
 
