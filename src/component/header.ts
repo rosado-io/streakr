@@ -11,12 +11,18 @@ export interface HeaderActions {
   toggleSource: (key: string) => void;
 }
 
+const resolveSubtitleText = (ctx: ComponentCtx): string => {
+  if (ctx.cfg.range === "rolling") return ctx.cfg.labels.last12Months;
+  if (isCurrentYear(ctx)) return ctx.cfg.labels.yearToDate;
+  return String(ctx.state.year ?? "");
+};
+
 const renderTitleRow = (ctx: ComponentCtx): HTMLElement => {
-  const subtitleText = isCurrentYear(ctx) ? "Year to date" : String(ctx.state.year ?? "");
+  const subtitleText = resolveSubtitleText(ctx);
   return h("div", { class: "sk-title-row" }, [
     h("div", { class: "sk-brand" }, [
-      h("div", { class: "sk-logo" }, [logoR()]),
-      h("div", { class: "sk-title", text: "streakr" }),
+      ctx.cfg.showBrand ? h("div", { class: "sk-logo" }, [logoR()]) : null,
+      ctx.cfg.title !== null ? h("div", { class: "sk-title", text: ctx.cfg.title }) : null,
       h("div", { class: "sk-subtitle", text: subtitleText }),
     ]),
   ]);
@@ -64,7 +70,7 @@ const renderYearsList = (
         {
           class: "sk-year-more",
           "data-sk-focus": "year-more",
-          "aria-label": "More years",
+          "aria-label": ctx.cfg.labels.moreYears,
           onclick: () => actions.openYearModal(),
         },
         [h("span"), h("span"), h("span")],
@@ -84,11 +90,17 @@ const renderYearsBar = (
   flags: RenderFlags,
   actions: HeaderActions,
   tooltip: Tooltip,
-): HTMLElement => {
+): HTMLElement | null => {
+  const showYears = ctx.cfg.range === "year";
+  const showSources = shouldRenderSourceRow(ctx, flags);
+  if (!showYears && !showSources) return null;
+
   const yearsBar = h("div", { class: "sk-years" });
   yearsBar.dataset.noSources = String(!ctx.cfg.showSources);
-  yearsBar.appendChild(renderYearsList(ctx, actions, flags.isLoading));
-  if (shouldRenderSourceRow(ctx, flags)) {
+  if (showYears) {
+    yearsBar.appendChild(renderYearsList(ctx, actions, flags.isLoading));
+  }
+  if (showSources) {
     yearsBar.appendChild(
       renderSourceRow(ctx, tooltip, actions.toggleSource, flags.sourceTotals, flags.isLoading),
     );
@@ -104,6 +116,9 @@ export const renderHeader = (
 ): HTMLElement => {
   const header = h("div", { class: "sk-header" });
   header.appendChild(renderTitleRow(ctx));
-  header.appendChild(renderYearsBar(ctx, flags, actions, tooltip));
+  const yearsBar = renderYearsBar(ctx, flags, actions, tooltip);
+  if (yearsBar) {
+    header.appendChild(yearsBar);
+  }
   return header;
 };

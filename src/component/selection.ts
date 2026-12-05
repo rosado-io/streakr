@@ -15,18 +15,29 @@ export const notifyDaySelection = (ctx: ComponentCtx, day: RenderableDay): void 
   });
 };
 
-export const markSelectedDay = (root: Element, date: string | null): void => {
+export const markSelectedDay = (
+  root: Element,
+  date: string | null,
+  fallbackFocusDate?: string,
+): void => {
   const cells = Array.from(root.querySelectorAll<SVGElement>('[data-date][role="button"]'));
   let matched = false;
-  cells.forEach((cell) => {
+  for (const cell of cells) {
     const selected =
       date !== null && cell.dataset.date === date && cell.getAttribute("aria-disabled") !== "true";
     if (selected) matched = true;
     cell.setAttribute("aria-pressed", String(selected));
     cell.setAttribute("tabindex", selected ? "0" : "-1");
-  });
+  }
   if (!matched) {
-    const firstFocusable = cells.find((cell) => cell.getAttribute("aria-disabled") !== "true");
-    firstFocusable?.setAttribute("tabindex", "0");
+    const fallback =
+      (fallbackFocusDate
+        ? cells.find(
+            (cell) =>
+              cell.dataset.date === fallbackFocusDate &&
+              cell.getAttribute("aria-disabled") !== "true",
+          )
+        : undefined) ?? cells.find((cell) => cell.getAttribute("aria-disabled") !== "true");
+    fallback?.setAttribute("tabindex", "0");
   }
 };

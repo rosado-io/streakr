@@ -199,30 +199,31 @@ export const validateAccent = (accent: string): string => {
 
 export const validateRange = (range: StreakrRange): StreakrRange => {
   if (!RANGES.has(range)) {
-    throw new Error(`streakr: invalid range "${String(range)}"`);
+    throw new Error(`streakr: invalid range "${range}"`);
   }
   return range;
 };
 
-export const validateWeekStart = (weekStart: StreakrWeekStart): StreakrWeekStart => {
+export const validateWeekStart = (weekStart: unknown): StreakrWeekStart => {
   if (weekStart !== 0 && weekStart !== 1) {
     throw new Error(`streakr: invalid weekStart "${String(weekStart)}"`);
   }
   return weekStart;
 };
 
-export const validateLevels = (levels: StreakrLevels): StreakrLevels => {
+export const validateLevels = (levels: unknown): StreakrLevels => {
   if (levels === "quantile" || levels === "linear" || typeof levels === "function") {
-    return levels;
+    return levels as StreakrLevels;
   }
   if (
     Array.isArray(levels) &&
     levels.length === 3 &&
-    levels.every((n) => typeof n === "number" && Number.isFinite(n) && n >= 0) &&
-    levels[0] <= levels[1] &&
-    levels[1] <= levels[2]
+    levels.every((n): n is number => typeof n === "number" && Number.isFinite(n) && n >= 0)
   ) {
-    return levels as readonly [number, number, number];
+    const [a, b, c] = levels as [number, number, number];
+    if (a <= b && b <= c) {
+      return [a, b, c] as const;
+    }
   }
   throw new Error(
     'streakr: `levels` must be "quantile", "linear", a 3-number ascending tuple, or a function',
@@ -253,14 +254,16 @@ export const validateSelectedDate = (selectedDate: string | null): string | null
   return selectedDate;
 };
 
-export const validateTooltipContainer = (
-  container: HTMLElement | undefined,
-): HTMLElement | null => {
+export const validateTooltipContainer = (container: unknown): HTMLElement | null => {
   if (container === undefined) return null;
-  if (!container || typeof container.appendChild !== "function") {
+  if (
+    !container ||
+    typeof container !== "object" ||
+    typeof (container as HTMLElement).appendChild !== "function"
+  ) {
     throw new TypeError("streakr: `tooltipContainer` must be an HTMLElement");
   }
-  return container;
+  return container as HTMLElement;
 };
 
 export const validateSourceState = (

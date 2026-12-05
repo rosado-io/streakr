@@ -5,7 +5,7 @@ import type {
   StreakrState,
   StreakrUpdate,
 } from "../types";
-import { dayToHandRotation } from "./calendar";
+import { dayToHandRotation, localDateKey } from "./calendar";
 import {
   parseDateKey,
   validateSelectedDate,
@@ -41,8 +41,8 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
   cfg.target.appendChild(root);
 
   const tooltip = createTooltip(ctx);
-  root.appendChild(tooltip.el);
 
+  let currentCard: HTMLElement | null = null;
   let currentDraw: (() => void) | null = null;
   let observedWrap: HTMLElement | null = null;
   let lastDrawWidth = 0;
@@ -58,11 +58,13 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
       lastDrawWidth = width;
       const restoreFocus = captureFocus(root);
       currentDraw?.();
+      state.mode = root.querySelector(".sk-ring") !== null ? "ring" : "heatmap";
+      markSelectedDay(root, state.selectedDate, localDateKey(state.selectedDay));
       restoreFocus();
     });
   });
 
-  const theme = createThemeController(cfg, root);
+  const theme = createThemeController(cfg, root, (nextTheme) => tooltip.syncTheme(nextTheme));
 
   const ring = createRingRenderer(ctx, () => resetSelectedDay());
   const body = createBodyRenderer(ctx, {
@@ -110,7 +112,7 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
     if (validated !== null) {
       state.selectedDay = parseDateKey(validated, "selectedDate");
     }
-    markSelectedDay(root, validated);
+    markSelectedDay(root, validated, localDateKey(state.selectedDay));
     syncRingSelection(validated);
   };
 
@@ -131,6 +133,7 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
     const day = days.find((day) => day.date.getTime() === cfg.today.getTime()) ?? days[0];
     if (!day) return;
     state.selectedDay = day.date;
+    state.selectedDate = day.dateKey;
     render();
     notifyDaySelection(ctx, day);
   };
@@ -149,12 +152,23 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
     card.appendChild(bodyEl);
     bodyEl.__skDraw?.();
     state.mode = root.querySelector(".sk-ring") !== null ? "ring" : "heatmap";
-    markSelectedDay(root, state.selectedDate);
+    markSelectedDay(root, state.selectedDate, localDateKey(state.selectedDay));
     if (bodyEl.__skObserveTarget) {
       observedWrap = bodyEl.__skObserveTarget;
       lastDrawWidth = observedWrap.getBoundingClientRect().width;
       resizeObs.observe(observedWrap);
     }
+  };
+
+  const mountYearModal = (card: HTMLElement): void => {
+    card.querySelector(".sk-modal-overlay")?.remove();
+    renderYearModal(card, {
+      years: cfg.years,
+      currentYear: state.year,
+      labels: cfg.labels,
+      onSelect: (y) => setYear(y),
+      onClose: () => closeYearModal(),
+    });
   };
 
   const render = (): void => {
@@ -170,36 +184,40 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
     observedWrap = null;
 
     const wasOpen = state.yearModalOpen;
-    if (state.year !== null && state.selectedDay.getFullYear() !== state.year) {
-      state.selectedDay =
-        state.year === cfg.today.getFullYear() ? cfg.today : new Date(state.year, 0, 1);
-    }
-    if (state.year === cfg.today.getFullYear() && state.selectedDay > cfg.today) {
+    if (cfg.range === "year") {
+      if (state.year !== null && state.selectedDay.getFullYear() !== state.year) {
+        state.selectedDay =
+          state.year === cfg.today.getFullYear() ? cfg.today : new Date(state.year, 0, 1);
+      }
+      if (state.year === cfg.today.getFullYear() && state.selectedDay > cfg.today) {
+        state.selectedDay = cfg.today;
+      }
+    } else if (state.selectedDay > cfg.today) {
       state.selectedDay = cfg.today;
     }
     const flags = computeRenderFlags(ctx);
     const isRevealing = wasLoading && cfg.status === "ready";
     wasLoading = flags.isLoading;
 
-    root.replaceChildren(tooltip.el);
-    root.dataset.theme = theme.getActiveTheme();
+    const activeTheme = theme.getActiveTheme();
+    root.replaceChildren();
+    root.dataset.theme = activeTheme;
     applyAccentVars(root, cfg.accent, cfg.tintHeatmap);
+    tooltip.mount(root, activeTheme);
 
     const card = h("div", {
       class: "sk-card",
       "aria-busy": flags.isLoading ? "true" : "false",
-    });
+    }) as HTMLElement;
+    currentCard = card;
     root.appendChild(card);
-    card.appendChild(renderHeader(ctx, flags, headerActions, tooltip));
+    if (cfg.showHeader) {
+      card.appendChild(renderHeader(ctx, flags, headerActions, tooltip));
+    }
     appendBody(card, flags, isRevealing);
 
     if (wasOpen) {
-      renderYearModal(card, {
-        years: cfg.years,
-        currentYear: state.year,
-        onSelect: (y) => setYear(y),
-        onClose: () => closeYearModal(),
-      });
+      mountYearModal(card);
     }
     restoreFocus();
   };
@@ -220,19 +238,29 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
   };
 
   const enableAllSources = (): void => {
+    const prev = { ...state.sources };
     state.sources = enabledSourceState(cfg.sources);
+    const snapshot = { ...state.sources };
+    cfg.sources.forEach((source) => {
+      if (!prev[source.key]) {
+        cfg.onSourceToggle?.(source.key, true, { ...snapshot });
+      }
+    });
     render();
   };
 
   const openYearModal = (): void => {
+    if (state.yearModalOpen) return;
     state.yearModalOpen = true;
-    render();
-    root.querySelector<HTMLButtonElement>(".sk-modal-year")?.focus();
+    if (!currentCard) return;
+    mountYearModal(currentCard);
+    currentCard.querySelector<HTMLButtonElement>(".sk-modal-year")?.focus();
   };
 
   const closeYearModal = (): void => {
+    if (!state.yearModalOpen) return;
     state.yearModalOpen = false;
-    render();
+    currentCard?.querySelector(".sk-modal-overlay")?.remove();
     root.querySelector<HTMLButtonElement>(".sk-year-more")?.focus();
   };
 
@@ -248,8 +276,11 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
 
   return {
     update(patch: StreakrUpdate): void {
-      applyUpdate(cfg, state, patch, { onThemeChange: () => theme.setup() });
-      const visualOnly = Object.keys(patch).every((key) =>
+      applyUpdate(cfg, state, patch, {
+        onThemeChange: () => theme.setup(),
+        onTooltipContainerChange: () => tooltip.mount(root, theme.getActiveTheme()),
+      });
+      const lightweightOnly = Object.keys(patch).every((key) =>
         [
           "theme",
           "accent",
@@ -257,11 +288,19 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
           "onYearChange",
           "onSourceToggle",
           "onDaySelect",
+          "selectedDate",
+          "tooltipContainer",
         ].includes(key),
       );
-      if (visualOnly) {
-        root.dataset.theme = theme.getActiveTheme();
+      if (lightweightOnly) {
+        const activeTheme = theme.getActiveTheme();
+        root.dataset.theme = activeTheme;
         applyAccentVars(root, cfg.accent, cfg.tintHeatmap);
+        tooltip.syncTheme(activeTheme);
+        if (patch.selectedDate !== undefined) {
+          markSelectedDay(root, state.selectedDate, localDateKey(state.selectedDay));
+          syncRingSelection(state.selectedDate);
+        }
       } else {
         render();
       }
@@ -279,7 +318,7 @@ export function createStreakr(options: StreakrOptions): StreakrInstance {
       if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
       theme.cleanup();
       document.removeEventListener("keydown", onKey);
-      tooltip.el.remove();
+      tooltip.destroy();
       root.remove();
     },
   };
