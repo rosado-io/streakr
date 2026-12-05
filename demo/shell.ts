@@ -158,13 +158,7 @@ const HERO_FACTS: { k: string; v: string }[] = [
   { k: "License", v: "MIT" },
 ];
 
-const MOUNT_TAIL = [
-  "",
-  "// mount",
-  "import { createStreakr } from '@rosado-io/streakr'",
-  "import { DEFAULT_SOURCES } from '@rosado-io/streakr/presets'",
-  "import '@rosado-io/streakr/styles.css'",
-  "",
+const MOUNT_CALL_LINES = [
   "createStreakr({",
   "  target: document.querySelector('#streakr'),",
   "  theme: 'dark',",
@@ -173,6 +167,16 @@ const MOUNT_TAIL = [
   "  days: activity,",
   "  showDayDetail: true,",
   "})",
+];
+
+const MOUNT_TAIL = [
+  "",
+  "// mount",
+  "import { createStreakr } from '@rosado-io/streakr'",
+  "import { DEFAULT_SOURCES } from '@rosado-io/streakr/presets'",
+  "import '@rosado-io/streakr/styles.css'",
+  "",
+  ...MOUNT_CALL_LINES,
 ].join("\n");
 
 export const INSTALL_SNIPPETS: Record<string, string> = {
@@ -188,14 +192,7 @@ export const INSTALL_SNIPPETS: Record<string, string> = {
     `  import { createStreakr } from 'https://cdn.jsdelivr.net/npm/@rosado-io/streakr@${version}/dist/streakr.js'`,
     `  import { DEFAULT_SOURCES } from 'https://cdn.jsdelivr.net/npm/@rosado-io/streakr@${version}/dist/presets.js'`,
     "",
-    "  createStreakr({",
-    "    target: document.querySelector('#streakr'),",
-    "    theme: 'dark',",
-    "    sources: DEFAULT_SOURCES,",
-    "    years: [2024, 2025, 2026],",
-    "    days: activity,",
-    "    showDayDetail: true,",
-    "  })",
+    ...MOUNT_CALL_LINES.map((line) => `  ${line}`),
     "</" + "script>",
   ].join("\n"),
   element: [
@@ -381,27 +378,18 @@ function sourceCards(): string {
   ).join("");
 }
 
-function pillarCards(): string {
-  return PILLARS.map(
-    (p) => `
+function pillarCards(items: { n: string; t: string; d: string; code?: string }[]): string {
+  return items
+    .map(
+      (item) => `
       <div class="lv2-pillar">
-        <div class="lv2-pillar-n">${p.n}</div>
-        <div class="lv2-pillar-t">${p.t}</div>
-        <div class="lv2-pillar-d">${p.d}</div>
+        <div class="lv2-pillar-n">${item.n}</div>
+        <div class="lv2-pillar-t">${item.t}</div>
+        <div class="lv2-pillar-d">${item.d}</div>
+        ${item.code ? `<code class="lv2-pillar-code">${item.code}</code>` : ""}
       </div>`,
-  ).join("");
-}
-
-function apiFeatureCards(): string {
-  return API_FEATURES.map(
-    (f) => `
-      <div class="lv2-pillar">
-        <div class="lv2-pillar-n">${f.n}</div>
-        <div class="lv2-pillar-t">${f.t}</div>
-        <div class="lv2-pillar-d">${f.d}</div>
-        <code class="lv2-pillar-code">${f.code}</code>
-      </div>`,
-  ).join("");
+    )
+    .join("");
 }
 
 function recordRows(): string {
@@ -548,7 +536,7 @@ export function shellHtml(): string {
         color and SVG icon.
       </p>
       <div class="lv2-sources">${sourceCards()}</div>
-      <div class="lv2-pillars">${pillarCards()}</div>
+      <div class="lv2-pillars">${pillarCards(PILLARS)}</div>
     </section>
 
     <section class="lv2-section" id="records">
@@ -596,7 +584,7 @@ export function shellHtml(): string {
     <section class="lv2-section" id="api">
       ${eyebrow("05 — API")}
       <h2 class="lv2-h2 lv2-h2-block">Customize everything that matters.</h2>
-      <div class="lv2-pillars">${apiFeatureCards()}</div>
+      <div class="lv2-pillars">${pillarCards(API_FEATURES)}</div>
     </section>
 
     <section class="lv2-section" id="recipes">
