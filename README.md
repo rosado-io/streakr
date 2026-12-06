@@ -130,6 +130,7 @@ local day.
 | `showHeader`       | `boolean`                                       | `true`                     | Render the header section.                                            |
 | `showSources`      | `boolean`                                       | `true`                     | Show source filter chips when useful.                                 |
 | `showStats`        | `boolean`                                       | `true`                     | Show computed records.                                                |
+| `showDayDetail`    | `boolean`                                       | `false`                    | Render the built-in day explorer panel inside the card.               |
 | `locale`           | `string`                                        | `"en-US"`                  | BCP 47 locale tag for `Intl` months, weekdays, dates, and numbers.    |
 | `labels`           | `Partial<StreakrLabels>`                        | `DEFAULT_LABELS`           | Override user-visible strings and ARIA labels.                        |
 | `selectedDate`     | `string \| null`                                | —                          | Initial or controlled selected date (`YYYY-MM-DD`), or `null`.        |
@@ -200,13 +201,31 @@ theme-synced portal inside `tooltipContainer` or `document.body`.
 
 ### Explore a day
 
+Enable the built-in day explorer panel inside the card with `showDayDetail: true` — it
+displays the selected date, filtered total, per-source breakdown with shares and progress
+bars, and a Clear button (`Escape` also clears selection):
+
+```ts
+createStreakr({
+  target,
+  years,
+  days,
+  showDayDetail: true,
+});
+```
+
+All panel strings are customizable via `labels` (`dayDetailTitle`, `dayDetailIdleHeading`,
+`dayDetailIdleHint`, `dayDetailEmpty`, `dayDetailClear`, `dayDetailClearAria`).
+
+For custom panels or asynchronous data fetching, use `onDaySelect`:
+
 ```ts
 createStreakr({
   target,
   years,
   days,
   onDaySelect(day) {
-    // Your application owns the detail panel and any data fetching.
+    // Your application owns the custom detail panel and any data fetching.
     detail.textContent = `${day.date}: ${day.count} contributions`;
     // Use day.date to look up commits, sessions, or other activities.
   },
@@ -227,8 +246,7 @@ does not emit. Clear or refresh application-owned details when filters or the
 year change. Replace the handler with `update({ onDaySelect })`, or remove it
 with `update({ onDaySelect: null })`.
 
-The live demo includes an application-owned day panel. See the
-[day-detail recipe](docs/recipes/day-detail.md) for asynchronous details with
+See the [day-detail recipe](docs/recipes/day-detail.md) for asynchronous details with
 stale-response protection.
 
 ### Visual presets (`@rosado-io/streakr/presets`)

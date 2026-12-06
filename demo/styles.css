@@ -884,6 +884,14 @@ a:hover {
   line-height: 1.6;
   color: rgba(255, 255, 255, 0.5);
 }
+.lv2-pillar-code {
+  display: block;
+  margin-top: 12px;
+  font: 12px/1.5 "JetBrains Mono", ui-monospace, monospace;
+  color: var(--lv2-accent);
+  white-space: normal;
+  word-break: break-word;
+}
 
 /* ── Records ─────────────────────────────────────────────── */
 
@@ -1101,7 +1109,6 @@ a:hover {
 
 .lv2-btn:focus-visible,
 .lv2-copy:focus-visible,
-.lv2-detail-clear:focus-visible,
 .lv2-tab:focus-visible,
 .lv2-seg-btn:focus-visible,
 .lv2-swatch:focus-visible,
@@ -1128,85 +1135,12 @@ a:hover {
   }
 }
 
-/* A quiet editorial readout shared by the two live calendar examples. */
-.lv2-day-detail {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: 32px;
-  margin-top: 24px;
-  padding: 28px 32px;
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border: 1px solid transparent;
-  border-radius: 28px;
-  background: color-mix(in oklab, var(--lv2-accent) 8%, #0c1011);
-}
-.lv2-detail-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-.lv2-detail-eyebrow {
-  margin: 0;
-  font: 10px/1.5 "JetBrains Mono", monospace;
-  letter-spacing: 0.1em;
-  color: var(--lv2-accent);
-}
-.lv2-detail-clear {
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: transparent;
-  color: rgba(255, 255, 255, 0.7);
-  font-family: "JetBrains Mono", ui-monospace, monospace;
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition:
-    color 150ms ease,
-    border-color 150ms ease,
-    background-color 150ms ease;
-}
-.lv2-detail-clear:hover {
-  color: #fff;
-  border-color: rgba(255, 255, 255, 0.28);
-  background: rgba(255, 255, 255, 0.06);
-}
-.lv2-detail-summary h3 { margin: 0; font-size: clamp(20px, 3vw, 28px); letter-spacing: -0.04em; }
-.lv2-detail-hint { margin: 12px 0 0; font-size: 13px; line-height: 1.7; color: var(--lv2-muted); max-width: 42ch; }
-.lv2-detail-total { margin: 0 0 16px; font-size: 12px; color: var(--lv2-muted); }
-.lv2-detail-total strong { font: 36px/1 "JetBrains Mono", monospace; color: #fff; letter-spacing: -0.06em; }
-.lv2-detail-sources { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; }
-.lv2-detail-sources li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px; }
-.lv2-detail-sources li span:last-child { font-family: "JetBrains Mono", monospace; color: var(--lv2-accent); }
-.lv2-detail-placeholder { margin: 0; color: var(--lv2-muted); font: 14px/1.6 "JetBrains Mono", monospace; }
-.lv2-detail-content { align-self: center; }
-@media (max-width: 600px) {
-  .lv2-day-detail { grid-template-columns: 1fr; gap: 24px; padding: 24px; }
-}
-
 /* Printed geometric accents, without bevels or elevation. */
-.lv2-day-detail::before,
 .lv2-controls::after {
   content: "";
   position: absolute;
   pointer-events: none;
   z-index: -1;
-}
-.lv2-day-detail::before {
-  right: -4px;
-  top: -4px;
-  width: 120px;
-  height: 96px;
-  opacity: 0.3;
-  background: radial-gradient(circle, var(--lv2-accent) 1.4px, transparent 1.7px) 0 0 / 10px 10px;
-  -webkit-mask-image: radial-gradient(circle at 100% 0%, #000 0%, transparent 72%);
-  mask-image: radial-gradient(circle at 100% 0%, #000 0%, transparent 72%);
-}
-.lv2-controls::after {
   right: -4px;
   top: -4px;
   width: 72px;

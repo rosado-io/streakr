@@ -55,6 +55,11 @@ export const applyUpdate = (
   const nextShowStats = resolvePatchValue(patch.showStats, cfg.showStats, (showStats) =>
     validateBoolean(showStats, "showStats"),
   );
+  const nextShowDayDetail = resolvePatchValue(
+    patch.showDayDetail,
+    cfg.showDayDetail,
+    (showDayDetail) => validateBoolean(showDayDetail, "showDayDetail"),
+  );
   const nextTitle = resolvePatchValue(patch.title, cfg.title, validateTitle);
   const nextShowBrand = resolvePatchValue(patch.showBrand, cfg.showBrand, (showBrand) =>
     validateBoolean(showBrand, "showBrand"),
@@ -95,6 +100,7 @@ export const applyUpdate = (
   cfg.tintHeatmap = nextTintHeatmap;
   cfg.showSources = nextShowSources;
   cfg.showStats = nextShowStats;
+  cfg.showDayDetail = nextShowDayDetail;
   cfg.title = nextTitle;
   cfg.showBrand = nextShowBrand;
   cfg.showHeader = nextShowHeader;

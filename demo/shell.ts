@@ -10,7 +10,7 @@ type SourceCard = { key: string; name: string; kind: string; note: string };
 const sourceCard = (key: string, name: string, note: string): SourceCard => ({
   key,
   name,
-  kind: "Visual preset",
+  kind: "Preset · /presets",
   note,
 });
 
@@ -18,7 +18,7 @@ const SOURCES: SourceCard[] = [
   sourceCard(
     "github",
     "GitHub",
-    "Render counts from GitHub when your data uses the github source key.",
+    "Import github from /presets and send counts under the github key.",
   ),
   sourceCard(
     "gitlab",
@@ -82,7 +82,7 @@ const PILLARS: { n: string; t: string; d: string }[] = [
 const RECORDS: { label: string; note: string }[] = [
   {
     label: "Total Contributions",
-    note: "Sum of every enabled source across the selected year.",
+    note: "Sum of every enabled source across the selected year or rolling range.",
   },
   {
     label: "Best Streak",
@@ -90,7 +90,7 @@ const RECORDS: { label: string; note: string }[] = [
   },
   {
     label: "Current Streak",
-    note: "Counted backwards from today — the card swaps in Active Rate for past years.",
+    note: "Counted back from today; if today has no activity yet, the streak from yesterday is kept (streakGraceToday). Past years show Active Rate instead.",
   },
   {
     label: "Active Days",
@@ -98,26 +98,84 @@ const RECORDS: { label: string; note: string }[] = [
   },
 ];
 
+const API_FEATURE_ROWS: readonly (readonly [string, string, string])[] = [
+  [
+    "Day explorer",
+    "Built-in per-source breakdown for the selected day, with Clear and Escape.",
+    "showDayDetail: true",
+  ],
+  [
+    "Controlled selection",
+    "Drive selection from your app and read state back without re-rendering.",
+    "selectDay(date) · clearSelection() · getState()",
+  ],
+  [
+    "Localization",
+    "Months, weekdays, numbers and every label via Intl and partial overrides.",
+    "locale: 'es-MX', labels: { … }",
+  ],
+  [
+    "Range & week start",
+    "Calendar year or the last 53 weeks, starting Sunday or Monday.",
+    "range: 'rolling', weekStart: 1",
+  ],
+  [
+    "Intensity levels",
+    "Quantile, linear, fixed thresholds or your own mapper.",
+    "levels: [2, 5, 10]",
+  ],
+  [
+    "Header & branding",
+    "Rename or hide the title, brand mark or the whole header.",
+    "title: 'Activity', showBrand: false",
+  ],
+  [
+    "Web Component",
+    "&lt;streakr-calendar&gt; for React, Vue, Astro or plain HTML.",
+    "defineStreakrElement()",
+  ],
+  [
+    "Tooltip & events",
+    "Top-layer tooltips that never clip; observe days, years and sources.",
+    "onDaySelect · onYearChange · onSourceToggle",
+  ],
+];
+
+const API_FEATURES = API_FEATURE_ROWS.map(([t, d, code], index) => ({
+  n: String(index + 1).padStart(2, "0"),
+  t,
+  d,
+  code,
+}));
+
 const HERO_FACTS: { k: string; v: string }[] = [
   { k: "Bundle", v: "ESM + 1 CSS file" },
+  { k: "Entrypoints", v: "core · presets · element" },
   { k: "Runtime deps", v: "0" },
   { k: "Data contract", v: "1 serializable shape" },
-  { k: "Layouts", v: "heatmap + ring" },
+  { k: "Layouts", v: "heatmap + ring + day explorer" },
   { k: "License", v: "MIT" },
+];
+
+const MOUNT_CALL_LINES = [
+  "createStreakr({",
+  "  target: document.querySelector('#streakr'),",
+  "  theme: 'dark',",
+  "  sources: DEFAULT_SOURCES,",
+  "  years: [2024, 2025, 2026],",
+  "  days: activity,",
+  "  showDayDetail: true,",
+  "})",
 ];
 
 const MOUNT_TAIL = [
   "",
   "// mount",
   "import { createStreakr } from '@rosado-io/streakr'",
+  "import { DEFAULT_SOURCES } from '@rosado-io/streakr/presets'",
   "import '@rosado-io/streakr/styles.css'",
   "",
-  "createStreakr({",
-  "  target: document.querySelector('#streakr'),",
-  "  theme: 'dark',",
-  "  years: [2024, 2025, 2026],",
-  "  days: activity,",
-  "})",
+  ...MOUNT_CALL_LINES,
 ].join("\n");
 
 export const INSTALL_SNIPPETS: Record<string, string> = {
@@ -131,14 +189,24 @@ export const INSTALL_SNIPPETS: Record<string, string> = {
     "<!-- module -->",
     '<script type="module">',
     `  import { createStreakr } from 'https://cdn.jsdelivr.net/npm/@rosado-io/streakr@${version}/dist/streakr.js'`,
+    `  import { DEFAULT_SOURCES } from 'https://cdn.jsdelivr.net/npm/@rosado-io/streakr@${version}/dist/presets.js'`,
     "",
-    "  createStreakr({",
-    "    target: document.querySelector('#streakr'),",
-    "    theme: 'dark',",
-    "    years: [2024, 2025, 2026],",
-    "    days: activity,",
-    "  })",
+    ...MOUNT_CALL_LINES.map((line) => `  ${line}`),
     "</" + "script>",
+  ].join("\n"),
+  element: [
+    "import { defineStreakrElement } from '@rosado-io/streakr/element'",
+    "import { DEFAULT_SOURCES } from '@rosado-io/streakr/presets'",
+    "import '@rosado-io/streakr/styles.css'",
+    "",
+    "defineStreakrElement() // <streakr-calendar>",
+    "",
+    "const el = document.querySelector('streakr-calendar')",
+    "el.options = { sources: DEFAULT_SOURCES, showDayDetail: true }",
+    "el.days = activity",
+    "",
+    "<!-- works the same in React, Vue, Astro or plain HTML -->",
+    '<streakr-calendar theme="dark" range="rolling" locale="en-US"></streakr-calendar>',
   ].join("\n"),
 };
 
@@ -178,7 +246,15 @@ export const RECIPE_SNIPPETS: Record<string, string> = {
     "})",
   ].join("\n"),
   detail: [
-    "// sync an external detail panel with selection and source toggles",
+    "// built-in day detail panel (zero host boilerplate)",
+    "createStreakr({",
+    "  target: document.querySelector('#streakr'),",
+    "  years: [2026],",
+    "  days,",
+    "  showDayDetail: true,",
+    "})",
+    "",
+    "// or build a custom panel with onDaySelect + clearSelection()",
     "const streakr = createStreakr({",
     "  target: document.querySelector('#streakr'),",
     "  years: [2026],",
@@ -186,16 +262,8 @@ export const RECIPE_SNIPPETS: Record<string, string> = {
     "  onDaySelect(day) {",
     "    panel.textContent = `${day.date}: ${day.count} contributions`",
     "  },",
-    "  onSourceToggle(_key, _enabled, active) {",
-    "    renderFilters(active)",
-    "    panel.textContent = 'Select a day to inspect.'",
-    "  },",
     "})",
-    "",
-    "clearBtn.addEventListener('click', () => {",
-    "  streakr.clearSelection()",
-    "  panel.textContent = 'Select a day to inspect.'",
-    "})",
+    "clearBtn.addEventListener('click', () => streakr.clearSelection())",
   ].join("\n"),
 };
 
@@ -309,15 +377,18 @@ function sourceCards(): string {
   ).join("");
 }
 
-function pillarCards(): string {
-  return PILLARS.map(
-    (p) => `
+function pillarCards(items: { n: string; t: string; d: string; code?: string }[]): string {
+  return items
+    .map(
+      (item) => `
       <div class="lv2-pillar">
-        <div class="lv2-pillar-n">${p.n}</div>
-        <div class="lv2-pillar-t">${p.t}</div>
-        <div class="lv2-pillar-d">${p.d}</div>
+        <div class="lv2-pillar-n">${item.n}</div>
+        <div class="lv2-pillar-t">${item.t}</div>
+        <div class="lv2-pillar-d">${item.d}</div>
+        ${item.code ? `<code class="lv2-pillar-code">${item.code}</code>` : ""}
       </div>`,
-  ).join("");
+    )
+    .join("");
 }
 
 function recordRows(): string {
@@ -357,6 +428,7 @@ export function shellHtml(): string {
           <a href="#universal">Contract</a>
           <a href="#records">Records</a>
           <a href="#install">Install</a>
+          <a href="#api">API</a>
           <a href="#recipes">Recipes</a>
         </nav>
         <a class="lv2-star" href="${REPO_URL}" target="_blank" rel="noreferrer">
@@ -372,14 +444,15 @@ export function shellHtml(): string {
       <div class="lv2-hero-glow" aria-hidden="true"></div>
       <div class="lv2-hero-inner">
         <div class="lv2-hero-copy">
-          ${eyebrow("Vanilla JS &nbsp;·&nbsp; MIT &nbsp;·&nbsp; no framework")}
+          ${eyebrow("Vanilla JS &nbsp;·&nbsp; MIT &nbsp;·&nbsp; any framework")}
           <h1 class="lv2-h1">
             Your activity data.<br />
             <span class="lv2-h1-accent">Beautifully presented.</span>
           </h1>
           <p class="lv2-sub">
             Streakr renders contribution data from anywhere. You own acquisition, caching and
-            credentials; Streakr owns the responsive heatmap, ring, filters and statistics.
+            credentials; Streakr owns the responsive heatmap, ring, filters, statistics and day
+            explorer.
           </p>
           <div class="lv2-cta">
             <a class="lv2-btn lv2-btn-primary" href="${REPO_URL}" target="_blank" rel="noreferrer">
@@ -405,7 +478,8 @@ export function shellHtml(): string {
         <p class="lv2-section-sub">
           The same component draws a 53-week heatmap in wide containers and a radial year ring
           under 520px — it switches on container width, not on user agent. Everything here is a
-          real instance: toggle a source chip and the grid, the ring and the records recompute.
+          real instance: toggle a source chip and the grid, the ring, the records and the day
+          explorer recompute. Use the controls to try range, week start, locale and states.
         </p>
       </div>
 
@@ -437,11 +511,6 @@ export function shellHtml(): string {
         </div>
       </div>
 
-      <section class="lv2-day-detail" id="day-detail" aria-labelledby="day-detail-title" aria-live="polite" aria-atomic="true">
-        <h3 id="day-detail-title">Every day has a story.</h3>
-        <p>Select a day in either calendar to explore its activity.</p>
-      </section>
-
       <div class="lv2-pg">
         <div class="lv2-panel lv2-controls">
           <div class="lv2-panel-title">Controls</div>
@@ -460,8 +529,13 @@ export function shellHtml(): string {
     <section class="lv2-section" id="universal">
       ${eyebrow("02 — Contract")}
       <h2 class="lv2-h2 lv2-h2-block">Any data. One shape.</h2>
+      <p class="lv2-sub lv2-sub-sm">
+        Brand presets ship from a separate, tree-shakeable entrypoint — import only the sources
+        you render from <code>@rosado-io/streakr/presets</code>, or define your own key, name,
+        color and SVG icon.
+      </p>
       <div class="lv2-sources">${sourceCards()}</div>
-      <div class="lv2-pillars">${pillarCards()}</div>
+      <div class="lv2-pillars">${pillarCards(PILLARS)}</div>
     </section>
 
     <section class="lv2-section" id="records">
@@ -471,8 +545,8 @@ export function shellHtml(): string {
           <h2 class="lv2-h2">Four numbers, computed for you</h2>
           <p class="lv2-sub lv2-sub-sm">
             Streaks come out of the validated daily series, so they respect whichever sources
-            are switched on. Select the current year and the card swaps Active Rate for Current
-            Streak.
+            are switched on. Select the current year — or use the rolling range — and the card
+            shows Current Streak; past years show Active Rate.
           </p>
         </div>
         <div class="lv2-records">${recordRows()}</div>
@@ -486,8 +560,9 @@ export function shellHtml(): string {
           <h2 class="lv2-h2">Data in. Calendar out.</h2>
         </div>
         <p class="lv2-section-sub">
-          Ships ESM plus one stylesheet with no CSS dependencies. Drop it into a bundler, or pull
-          it straight off a CDN in a plain HTML file.
+          Ships ESM plus one stylesheet with no CSS dependencies, with separate entrypoints for
+          presets and a Web Component. Drop it into a bundler, use any framework, or pull it off
+          a CDN.
         </p>
       </div>
       <div class="lv2-panel">
@@ -497,6 +572,7 @@ export function shellHtml(): string {
             <button class="lv2-tab" type="button" data-tab="pnpm">pnpm</button>
             <button class="lv2-tab" type="button" data-tab="yarn">yarn</button>
             <button class="lv2-tab" type="button" data-tab="cdn">CDN</button>
+            <button class="lv2-tab" type="button" data-tab="element">Web Component</button>
           </div>
           <button class="lv2-copy" type="button" data-copy="install-tab">copy</button>
         </div>
@@ -504,15 +580,22 @@ export function shellHtml(): string {
       </div>
     </section>
 
+    <section class="lv2-section" id="api">
+      ${eyebrow("05 — API")}
+      <h2 class="lv2-h2 lv2-h2-block">Customize everything that matters.</h2>
+      <div class="lv2-pillars">${pillarCards(API_FEATURES)}</div>
+    </section>
+
     <section class="lv2-section" id="recipes">
-      ${eyebrow("05 — Recipes")}
+      ${eyebrow("06 — Recipes")}
       <h2 class="lv2-h2 lv2-h2-block">Bring your data. Or borrow a recipe.</h2>
       <div class="lv2-agents">
         <div class="lv2-agents-copy">
           <p class="lv2-sub lv2-sub-sm">
             Recipes show one way to acquire and adapt data, but they stay in your application.
             Keep them, replace them, or connect your own API—the renderer only cares about its
-            small serializable contract.
+            small serializable contract. Need a detail panel? <code>showDayDetail</code> covers
+            the common case; the Day detail recipe shows a custom panel.
           </p>
           <div class="lv2-trailer">
             <div class="lv2-trailer-subject">fix(grid): pad trailing week columns</div>
@@ -546,7 +629,7 @@ export function shellHtml(): string {
       <div class="lv2-outro-glow" aria-hidden="true"></div>
       <h2 class="lv2-outro-h">Put your year on the page.</h2>
       <p class="lv2-outro-p">
-        Free, MIT and framework-free. Read the docs, or clone the repo and run the demo locally.
+        Free, MIT and framework-agnostic. Read the docs, or clone the repo and run the demo locally.
       </p>
       <div class="lv2-cta lv2-cta-center">
         <a class="lv2-btn lv2-btn-primary" href="${REPO_URL}#readme" target="_blank" rel="noreferrer">Read the docs</a>

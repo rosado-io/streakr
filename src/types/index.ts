@@ -71,6 +71,12 @@ export interface StreakrLabels {
   readonly ringResetAria: (dateLabel: string) => string;
   readonly heatmapAria: (period: string) => string;
   readonly ringAria: (period: string) => string;
+  readonly dayDetailTitle: string;
+  readonly dayDetailIdleHeading: string;
+  readonly dayDetailIdleHint: string;
+  readonly dayDetailEmpty: string;
+  readonly dayDetailClear: string;
+  readonly dayDetailClearAria: string;
 }
 
 export type StreakrSourceState = Readonly<Record<string, boolean>>;
@@ -95,6 +101,8 @@ export interface StreakrOptions {
   readonly tintHeatmap?: boolean;
   readonly showSources?: boolean;
   readonly showStats?: boolean;
+  /** Whether to render the built-in day detail panel below the calendar. Defaults to `false`. */
+  readonly showDayDetail?: boolean;
   /** Header title text. Defaults to `"streakr"`; pass `null` to omit title text. */
   readonly title?: string | null;
   /** Whether to render the brand logo mark in the header. Defaults to `true`. */

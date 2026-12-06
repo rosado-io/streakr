@@ -32,7 +32,15 @@ type V2Controls = {
   getState?: () => StreakrElementState;
 };
 
-const OBSERVED_ATTRIBUTES = ["theme", "accent", "year", "range", "locale", "week-start"] as const;
+const OBSERVED_ATTRIBUTES = [
+  "theme",
+  "accent",
+  "year",
+  "range",
+  "locale",
+  "week-start",
+  "show-day-detail",
+] as const;
 
 const asV2Controls = (instance: StreakrInstance | null): V2Controls | null => instance;
 
@@ -56,6 +64,13 @@ const parseThemeAttr = (value: string | null): StreakrThemeMode | undefined => {
 const parseRangeAttr = (value: string | null): "year" | "rolling" | undefined => {
   if (value === "year" || value === "rolling") return value;
   return undefined;
+};
+
+const parseBoolAttr = (el: HTMLElement, name: string): boolean | undefined => {
+  if (!el.hasAttribute(name)) return undefined;
+  const value = el.getAttribute(name);
+  if (value === "false") return false;
+  return true;
 };
 
 const deriveYears = (
@@ -165,6 +180,7 @@ const createElementClass = (): CustomElementConstructor => {
       const attrRange = parseRangeAttr(this.getAttribute("range"));
       const attrLocale = this.getAttribute("locale") ?? undefined;
       const attrWeekStart = parseWeekStartAttr(this.getAttribute("week-start"));
+      const attrShowDayDetail = parseBoolAttr(this, "show-day-detail");
 
       const year = attrYear ?? base.year;
       const years = base.years ?? deriveYears(days, year);
@@ -181,6 +197,7 @@ const createElementClass = (): CustomElementConstructor => {
       if (attrRange !== undefined) merged.range = attrRange;
       if (attrLocale !== undefined && attrLocale.trim() !== "") merged.locale = attrLocale;
       if (attrWeekStart !== undefined) merged.weekStart = attrWeekStart;
+      if (attrShowDayDetail !== undefined) merged.showDayDetail = attrShowDayDetail;
 
       return merged as unknown as StreakrOptions;
     }

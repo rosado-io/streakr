@@ -32,6 +32,12 @@ export const DEFAULT_LABELS: Readonly<StreakrLabels> = {
   ringResetAria: (dateLabel: string) => `Selected ${dateLabel}. Tap to reset to today.`,
   heatmapAria: (period: string) => `Contribution heatmap for ${period}`,
   ringAria: (period: string) => `Contribution ring for ${period}`,
+  dayDetailTitle: "Day explorer",
+  dayDetailIdleHeading: "Select a day to inspect activity",
+  dayDetailIdleHint: "Click any cell, use arrow keys, or drag the ring and release.",
+  dayDetailEmpty: "No activity for this day with the current filters.",
+  dayDetailClear: "Clear",
+  dayDetailClearAria: "Clear selected day",
 };
 
 export const resolveLabels = (overrides?: Partial<StreakrLabels>): StreakrLabels => {
