@@ -1,3 +1,6 @@
+## [2.1.0](https://github.com/rosado-io/streakr/compare/v2.0.0...v2.1.0) (2026-12-06)
+* feat(component): add built-in day detail panel ([`77821ba`](https://github.com/rosado-io/streakr/commit/77821ba9bdb78c43b7ac6c8b1bf2a7ce89f0299e)) by **Eduardo Rosado**
+
 ## [2.0.0](https://github.com/rosado-io/streakr/compare/v1.5.1...v2.0.0) (2026-12-05)
 * feat!: streakr v2 — controlled selection, i18n, rolling range, presets entrypoint and web component ([`b67190a`](https://github.com/rosado-io/streakr/commit/b67190a73918f0c83c676466c411becb597f592a)) by **Eduardo Rosado**
 
