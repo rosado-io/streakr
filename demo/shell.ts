@@ -98,56 +98,55 @@ const RECORDS: { label: string; note: string }[] = [
   },
 ];
 
-const API_FEATURES: { n: string; t: string; d: string; code: string }[] = [
-  {
-    n: "01",
-    t: "Day explorer",
-    d: "Built-in per-source breakdown for the selected day, with Clear and Escape.",
-    code: "showDayDetail: true",
-  },
-  {
-    n: "02",
-    t: "Controlled selection",
-    d: "Drive selection from your app and read state back without re-rendering.",
-    code: "selectDay(date) · clearSelection() · getState()",
-  },
-  {
-    n: "03",
-    t: "Localization",
-    d: "Months, weekdays, numbers and every label via Intl and partial overrides.",
-    code: "locale: 'es-MX', labels: { … }",
-  },
-  {
-    n: "04",
-    t: "Range & week start",
-    d: "Calendar year or the last 53 weeks, starting Sunday or Monday.",
-    code: "range: 'rolling', weekStart: 1",
-  },
-  {
-    n: "05",
-    t: "Intensity levels",
-    d: "Quantile, linear, fixed thresholds or your own mapper.",
-    code: "levels: [2, 5, 10]",
-  },
-  {
-    n: "06",
-    t: "Header & branding",
-    d: "Rename or hide the title, brand mark or the whole header.",
-    code: "title: 'Activity', showBrand: false",
-  },
-  {
-    n: "07",
-    t: "Web Component",
-    d: "&lt;streakr-calendar&gt; for React, Vue, Astro or plain HTML.",
-    code: "defineStreakrElement()",
-  },
-  {
-    n: "08",
-    t: "Tooltip & events",
-    d: "Top-layer tooltips that never clip; observe days, years and sources.",
-    code: "onDaySelect · onYearChange · onSourceToggle",
-  },
+const API_FEATURE_ROWS: readonly (readonly [string, string, string])[] = [
+  [
+    "Day explorer",
+    "Built-in per-source breakdown for the selected day, with Clear and Escape.",
+    "showDayDetail: true",
+  ],
+  [
+    "Controlled selection",
+    "Drive selection from your app and read state back without re-rendering.",
+    "selectDay(date) · clearSelection() · getState()",
+  ],
+  [
+    "Localization",
+    "Months, weekdays, numbers and every label via Intl and partial overrides.",
+    "locale: 'es-MX', labels: { … }",
+  ],
+  [
+    "Range & week start",
+    "Calendar year or the last 53 weeks, starting Sunday or Monday.",
+    "range: 'rolling', weekStart: 1",
+  ],
+  [
+    "Intensity levels",
+    "Quantile, linear, fixed thresholds or your own mapper.",
+    "levels: [2, 5, 10]",
+  ],
+  [
+    "Header & branding",
+    "Rename or hide the title, brand mark or the whole header.",
+    "title: 'Activity', showBrand: false",
+  ],
+  [
+    "Web Component",
+    "&lt;streakr-calendar&gt; for React, Vue, Astro or plain HTML.",
+    "defineStreakrElement()",
+  ],
+  [
+    "Tooltip & events",
+    "Top-layer tooltips that never clip; observe days, years and sources.",
+    "onDaySelect · onYearChange · onSourceToggle",
+  ],
 ];
+
+const API_FEATURES = API_FEATURE_ROWS.map(([t, d, code], index) => ({
+  n: String(index + 1).padStart(2, "0"),
+  t,
+  d,
+  code,
+}));
 
 const HERO_FACTS: { k: string; v: string }[] = [
   { k: "Bundle", v: "ESM + 1 CSS file" },
