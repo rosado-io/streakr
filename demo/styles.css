@@ -890,7 +890,7 @@ a:hover {
   font: 12px/1.5 "JetBrains Mono", ui-monospace, monospace;
   color: var(--lv2-accent);
   white-space: normal;
-  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* ── Records ─────────────────────────────────────────────── */
